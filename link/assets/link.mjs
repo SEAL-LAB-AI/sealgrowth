@@ -1,6 +1,6 @@
 import {scenario,templates,chance,firstOpen,minDays,probability,attempt,outcomes,applyEvidence,fork,rates} from './engine.mjs'
 import {network,locations,center} from './network.mjs'
-import {contacts} from './contacts.mjs'
+import {contacts} from './contacts.mjs?v=3'
 import {invitation} from './invite.mjs'
 
 const $=id=>document.getElementById(id)
@@ -221,7 +221,12 @@ function peopleView(){
   matches=deck.find(city,step)
   contact=matches.find(m=>m.person.id===person)||matches[0]
   person=contact?.person.id
-  const items=[{id:'me',xy:[0,0],type:'me',html:t('Me','我'),title:t('Create invite','创建邀约')}]
+  const avatar = new URL('./seal.png', import.meta.url)
+  const items=[{
+    id:'me',xy:[0,0],type:'me',
+    html:`<img src="${avatar.href}" alt=""><b>${esc(deck.self.name)}</b>`,
+    title:deck.self.name+' · '+t('Create invite','创建邀约')
+  }]
   const edges=[]
   matches.forEach(({person:p,direct},i)=>{
     const a=(i+.5)*Math.PI*2/matches.length

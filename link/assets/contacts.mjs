@@ -1,4 +1,4 @@
-import { cards, actions, matches, branches } from './matching.mjs'
+import { cards, actions, matches, branches } from './matching.mjs?v=3'
 
 export function contacts(t, zh) {
   const cityNames = {
@@ -63,5 +63,5 @@ export function contacts(t, zh) {
     const rest = members.filter(p => p.city === place && !hits.some(h => h.person === p))
     return hits.concat(rest.map(person => ({person, direct:[], back:[]})))
   }
-  return {cityNames,tasks,people,describe,name,area,find}
+  return {self,cityNames,tasks,people,describe,name,area,find}
 }

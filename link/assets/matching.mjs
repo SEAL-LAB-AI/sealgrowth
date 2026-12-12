@@ -1,9 +1,9 @@
-// Shared with the SEAL Lab Link playground. Only fictional profiles are included.
+// Shared with the SEAL LAB Link playground. Matching uses fictional profiles.
 
 export const cards = [
   {
     "id": "self",
-    "name": "小禾",
+    "name": "SEAL LAB",
     "city": "深圳",
     "place": "南山",
     "offers": [

@@ -100,6 +100,10 @@ body:has(.expanded),body:has(dialog[open]) {overflow:hidden}
 .path b {max-width:94px}
 .path span {font-size:15px;font-weight:600}
 .me,.terminal {width:56px;height:56px;border-radius:50%;padding:0;font-size:12px}
+.me {width:66px;height:66px;flex-direction:column;gap:1px}
+.me img {width:30px;height:30px;object-fit:contain}
+.me b {font-size:10px;line-height:1.1}
+.node.me:hover {background:#fff;color:#090909}
 .terminal .icon {height:20px;width:20px}
 .milestone {color:#bbb;box-shadow:none;position:absolute;width:40px;height:40px}
 .milestone .bead,.mark {border:1px solid #656565;background:#171717;display:inline-grid;place-items:center;border-radius:50%;width:26px;height:26px;flex:none;font-size:12px;font-weight:500}

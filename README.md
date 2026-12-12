@@ -1,4 +1,4 @@
-# SEAL Lab · Link
+# SEAL LAB · Link
 
 [World map](https://openclaw-d.github.io/sealgrowth/) · [中文](https://openclaw-d.github.io/sealgrowth/zh/) · [世界线](https://openclaw-d.github.io/sealgrowth/zh/#lines)
 

@@ -30,7 +30,7 @@ function home(zh) {
   const t = (en,cn) => zh ? cn : en
   const root = zh ? '../' : './'
   const path = zh ? 'zh/' : ''
-  const title = t('Link · Worldline simulator — SEAL Lab','Link · 世界线模拟器 — SEAL Lab')
+  const title = t('Link · Worldline simulator — SEAL LAB','Link · 世界线模拟器 — SEAL LAB')
   const summary = t('Map a goal, find collaborators and compare how decisions change the chance of finishing on time.', '在世界地图上选择路线，连接伙伴，推演每次行动如何改变按时达成目标的概率。')
   return `<!doctype html>
 <html lang="${zh ? 'zh-CN' : 'en'}">
@@ -47,16 +47,16 @@ function home(zh) {
   <meta property="og:title" content="${title}">
   <meta property="og:description" content="${summary}">
   <meta property="og:url" content="${base + path}">
-  <meta property="og:image" content="${base}assets/share${zh?'-zh':''}.png">
+  <meta property="og:image" content="${base}assets/share${zh?'-zh':''}.png?v=3">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="${root}assets/seal.png">
-  <link rel="stylesheet" href="${root}assets/link.css?v=2">
-  <script type="module" src="${root}assets/link.mjs?v=2"></script>
+  <link rel="stylesheet" href="${root}assets/link.css?v=3">
+  <script type="module" src="${root}assets/link.mjs?v=3"></script>
 </head>
 <body>
   <header>
     <div class="top wrap">
-      <div class="brand"><img src="${root}assets/seal.png" alt="" width="38" height="38">SEAL Lab <i>/</i> Link</div>
+      <div class="brand"><img src="${root}assets/seal.png" alt="" width="38" height="38">SEAL LAB <i>/</i> Link</div>
       <nav id="nav" aria-label="${t('Views','视图')}"></nav>
       <div class="tools">
         <a id="language" href="${zh?'../':'./zh/'}" hreflang="${zh?'en':'zh-CN'}">${t('中文','EN')}</a>
@@ -89,7 +89,7 @@ function home(zh) {
   <dialog id="modal" aria-labelledby="heading"></dialog>
   <dialog id="invite" aria-labelledby="invite-heading">
     <form method="dialog"><button class="close" aria-label="${t('Close','关闭')}">${icon('close')}</button></form>
-    <p class="eyebrow">SEAL Lab · Link</p>
+    <p class="eyebrow">SEAL LAB · Link</p>
     <h2 id="invite-heading"></h2>
     <form id="edit">
       <label class="field">${t('What would you like to do together?', '想一起做什么？')}<textarea rows="2" id="ask" required maxlength="160"></textarea></label>
@@ -129,9 +129,9 @@ for (const path of ['lab/index.html','advisory.html','method.html','review.html'
   <link rel="canonical" href="${base}${zh ? 'zh/' : ''}">
   <link rel="icon" href="${prefix}assets/seal.png">
   <noscript><meta http-equiv="refresh" content="0;url=${dest}"></noscript>
-  <title>Link — SEAL Lab</title>
+  <title>Link — SEAL LAB</title>
   <script src="${prefix}assets/entry.js" defer></script>
 </head>
-<body><a rel="home" href="${dest}">SEAL Lab · Link</a></body>
+<body><a rel="home" href="${dest}">SEAL LAB · Link</a></body>
 </html>`)
 }
