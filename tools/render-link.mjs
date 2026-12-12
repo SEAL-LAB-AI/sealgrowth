@@ -4,7 +4,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const output = fileURLToPath(new URL('../link/', import.meta.url))
-const base = 'https://openclaw-d.github.io/sealgrowth/'
+const base = 'https://seal-lab-ai.github.io/sealgrowth/'
 function save(path, contents) {
   const name = resolve(output, path)
   mkdirSync(dirname(name), { recursive: true })

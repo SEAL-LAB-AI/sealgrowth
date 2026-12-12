@@ -1,6 +1,6 @@
 # SEAL LAB · Link
 
-[World map](https://openclaw-d.github.io/sealgrowth/) · [中文](https://openclaw-d.github.io/sealgrowth/zh/) · [世界线](https://openclaw-d.github.io/sealgrowth/zh/#lines)
+[World map](https://seal-lab-ai.github.io/sealgrowth/) · [中文](https://seal-lab-ai.github.io/sealgrowth/zh/) · [世界线](https://seal-lab-ai.github.io/sealgrowth/zh/#lines)
 
 Link is a single-page simulation. The map, worldlines, people and activity log are four views of one goal. The two language entry URLs use the same code and browser storage. Older playground and invitation links still open in the app.
 
