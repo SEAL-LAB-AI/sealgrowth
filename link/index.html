@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f9faf8">
+  <meta name="description" content="Choose a task and a city. See who can help, what you can offer back and how to invite someone to meet.">
+  <title>Link — SEAL Lab</title>
+  <link rel="canonical" href="https://openclaw-d.github.io/sealgrowth/">
+  <link rel="alternate" hreflang="en" href="https://openclaw-d.github.io/sealgrowth/">
+  <link rel="alternate" hreflang="zh-CN" href="https://openclaw-d.github.io/sealgrowth/zh/">
+  <meta property="og:title" content="Link — SEAL Lab">
+  <meta property="og:description" content="Choose a task and a city. See who can help, what you can offer back and how to invite someone to meet.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://openclaw-d.github.io/sealgrowth/">
+  <meta property="og:image" content="https://openclaw-d.github.io/sealgrowth/assets/share.png">
+  <meta property="og:image:alt" content="SEAL Lab Link network with four fictional profiles">
+  <link rel="icon" type="image/png" href="./assets/seal.png">
+  <link rel="stylesheet" href="./assets/link.css">
+  <script type="module" src="./assets/link.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#network">Skip to the network</a>
+  <header class="mast" id="top">
+    <div class="wrap toolbar">
+      <a class="wordmark" href="./" aria-label="SEAL Lab"><img src="./assets/seal.png" width="47" height="47" alt="">SEAL Lab</a>
+      <nav aria-label="Explore Link">
+        <a href="#network">Network</a>
+        <a href="#how">How it works</a>
+        <a href="#playground">Playground</a>
+      </nav>
+      <div class="tools">
+        <a id="language" href="zh/" lang="zh-CN"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>中文</a>
+        <button type="button" class="primary new-invite" data-compose><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Create invite</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="wrap hero" id="network">
+      <div class="intro">
+        <h1>Link<span>.</span></h1>
+        <p>Find someone to build with.</p>
+        <div class="filters">
+          <label><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.75"/><circle cx="12" cy="12" r="4.5"/><circle fill="currentColor" stroke="none" cx="12" cy="12" r="1.8"/></svg><select id="task" aria-label="Choose your next task"></select><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></label>
+          <label><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg><select id="city" aria-label="Meeting city"></select><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></label>
+        </div>
+        <noscript><p>Choose a task and a city. See who can help, what you can offer back and how to invite someone to meet.</p><p>Enable JavaScript to try the map.</p></noscript>
+      </div>
+      <figure class="map" aria-label="Interactive network with fictional people">
+        <div class="visual">
+          <canvas aria-hidden="true" id="fibres"></canvas>
+          <canvas aria-hidden="true" id="paths"></canvas>
+          <div id="people"></div>
+          <button class="origin" aria-label="See your example profile">You</button>
+        </div>
+        <figcaption><span class="legend yes">Can help</span><span class="legend">Other profiles</span><span class="example">Fictional profiles</span></figcaption>
+      </figure>
+      <section class="result" aria-label="Connection details">
+        <div class="row summary">
+          <span id="count"></span>
+          <div class="arrows">
+            <button id="previous" aria-label="Previous match"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button>
+            <button id="next" aria-label="Next match"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
+          </div>
+        </div>
+        <div aria-live="polite" aria-atomic="true">
+          <div class="profile"><strong id="who"></strong><span id="where"></span></div>
+          <dl id="exchange"></dl>
+        </div>
+        <button id="explain" class="text-button"></button>
+      </section>
+    </div>
+    <section id="how" class="block">
+      <div class="wrap">
+        <h2>How a link forms</h2>
+        <div class="steps">
+          <article>
+            <h3>Pick one task</h3><p>“Build a device” is a goal. Testing whether a board can recognise a sound offline is a task someone can join.</p>
+            <a class="text-button" href="./lab/?tab=tree&amp;lang=en" data-tab="tree">Goal tree<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+          </article>
+          <article>
+            <h3>Find a willing partner</h3><p>A link appears when someone in the meeting city offers the help you chose. A shared interest alone is not enough.</p>
+            <a class="text-button" href="./lab/?tab=sphere&amp;lang=en" data-tab="sphere">Connection map<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+          </article>
+          <article>
+            <h3>Agree on a result</h3><p>Suggest a time and say what each person will bring. After you meet, record what worked and what still needs testing.</p>
+            <a class="text-button" href="./lab/?tab=inbox&amp;lang=en" data-tab="inbox">Invitations<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+          </article>
+        </div>
+      </div>
+    </section>
+    <section id="playground" class="block wrap playground">
+      <div>
+        <h2>Link playground</h2>
+        <p>Explore the original Super Intent Link prototype in Chinese. Switch roles, try an invitation and trace what happens after a meeting. The simulation stays in this browser.</p>
+      </div>
+      <div class="lab-pages">
+        <a href="./lab/?tab=world&amp;lang=en" data-tab="world"><strong>Timeline</strong><span>Compare paths to one goal</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+        <a href="./lab/?tab=tree&amp;lang=en" data-tab="tree"><strong>Goal tree</strong><span>Break a goal into actions</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+        <a href="./lab/?tab=graph&amp;lang=en" data-tab="graph"><strong>Preferences</strong><span>Set interests and boundaries</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+        <a href="./lab/?tab=sphere&amp;lang=en" data-tab="sphere"><strong>Connection map</strong><span>Explore both sides of a match</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+        <a href="./lab/?tab=inbox&amp;lang=en" data-tab="inbox"><strong>Invitations</strong><span>Try both sides of a meeting</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+        <a href="./lab/?tab=me&amp;lang=en" data-tab="me"><strong>Profile</strong><span>Edit what you need and offer</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap"><a class="wordmark" href="#top">SEAL Lab</a><p>AI, hardware and human collaboration in Shenzhen.</p><a href="#top">Back to top ↑</a></div></footer>
+
+  <dialog id="details" aria-labelledby="detail-title">
+    <form method="dialog"><button class="close" aria-label="Close"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M6 18L18 6"/></svg></button></form>
+    <p class="eyebrow">Example connection</p>
+    <h2 id="detail-title"></h2>
+    <div id="rationale"></div>
+    <button class="primary wide" data-compose>Draft an invite<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></svg></button>
+  </dialog>
+  <dialog id="profile" aria-labelledby="profile-heading">
+    <form method="dialog"><button class="close" aria-label="Close"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M6 18L18 6"/></svg></button></form>
+    <p class="eyebrow">Your example profile</p>
+    <h2 id="profile-heading">He · Prototype builder</h2>
+    <div class="note">
+      <b>What you bring</b>
+      <p>You can build a prototype or try someone else’s device and give feedback.</p>
+    </div>
+    <p class="hint">The blue lines follow your selected task. If someone also needs what you offer, the map shows the exchange. Edit a practice profile in the Chinese playground to try different offers.</p>
+    <a class="primary wide" href="./lab/?tab=me&amp;lang=en" data-tab="me">Try the profile editor<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></svg></a>
+  </dialog>
+
+  <dialog id="invite" aria-labelledby="invite-heading">
+    <form method="dialog"><button class="close" aria-label="Close"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M6 18L18 6"/></svg></button></form>
+    <p class="eyebrow">SEAL Lab · Link</p>
+    <h2 id="invite-heading"></h2>
+    <form id="edit">
+      <label class="field">What would you like to do together?<textarea rows="2" id="ask" required maxlength="160"></textarea></label>
+      <label class="field">What can you bring?<textarea rows="2" id="offer" maxlength="120" required></textarea></label>
+      <label class="field">When and where<input id="meet" required maxlength="80" placeholder="e.g. Saturday afternoon, Nanshan"></label>
+      <p class="hint">Anyone with the link can read these details. Leave out private addresses and contact information.</p>
+      <button type="submit" class="primary wide">Preview invite<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></svg></button>
+    </form>
+    <section id="preview" hidden>
+      <div id="letter"></div>
+      <p id="prompt" class="hint"></p>
+      <label id="share-field" class="field">Invitation link<input id="invite-url" readonly></label>
+      <label id="reply-field" class="field" hidden>Your reply<textarea id="reply" rows="3" maxlength="350"></textarea></label>
+      <div class="actions">
+        <button class="secondary" id="change"></button>
+        <button class="primary" id="copy"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M4 16H3V5a2 2 0 0 1 2-2h11v1"/></svg><span></span></button>
+      </div>
+      <p id="feedback" role="status"></p>
+    </section>
+  </dialog>
+</body>
+</html>
