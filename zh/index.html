@@ -2,129 +2,57 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f9faf8">
-  <meta name="description" content="选一件要做的事和见面城市，看看谁愿意帮忙、自己能回馈什么，再写一份可以转发的邀约。">
-  <title>Link 意图连接网络 — SEAL Lab</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101010">
+  <meta name="color-scheme" content="dark">
+  <title>Link · 世界线模拟器 — SEAL Lab</title>
+  <meta name="description" content="在世界地图上选择路线，连接伙伴，推演每次行动如何改变按时达成目标的概率。">
   <link rel="canonical" href="https://openclaw-d.github.io/sealgrowth/zh/">
-  <link rel="alternate" hreflang="en" href="https://openclaw-d.github.io/sealgrowth/">
   <link rel="alternate" hreflang="zh-CN" href="https://openclaw-d.github.io/sealgrowth/zh/">
-  <meta property="og:title" content="Link 意图连接网络 — SEAL Lab">
-  <meta property="og:description" content="选一件要做的事和见面城市，看看谁愿意帮忙、自己能回馈什么，再写一份可以转发的邀约。">
-  <meta property="og:type" content="website">
+  <link rel="alternate" hreflang="en" href="https://openclaw-d.github.io/sealgrowth/">
+  <meta property="og:title" content="Link · 世界线模拟器 — SEAL Lab">
+  <meta property="og:description" content="在世界地图上选择路线，连接伙伴，推演每次行动如何改变按时达成目标的概率。">
   <meta property="og:url" content="https://openclaw-d.github.io/sealgrowth/zh/">
   <meta property="og:image" content="https://openclaw-d.github.io/sealgrowth/assets/share-zh.png">
-  <meta property="og:image:alt" content="SEAL Lab Link 连接图与四张示例名片">
-  <link rel="icon" type="image/png" href="../assets/seal.png">
-  <link rel="stylesheet" href="../assets/link.css">
-  <script type="module" src="../assets/link.mjs"></script>
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../assets/seal.png">
+  <link rel="stylesheet" href="../assets/link.css?v=2">
+  <script type="module" src="../assets/link.mjs?v=2"></script>
 </head>
 <body>
-  <a class="skip" href="#network">直接进入连接图</a>
-  <header class="mast" id="top">
-    <div class="wrap toolbar">
-      <a class="wordmark" href="./" aria-label="SEAL Lab"><img src="../assets/seal.png" width="47" height="47" alt="">SEAL Lab</a>
-      <nav aria-label="主要导航">
-        <a href="#network">连接网络</a>
-        <a href="#how">连接原理</a>
-        <a href="#playground">原型体验</a>
-      </nav>
+  <header>
+    <div class="top wrap">
+      <div class="brand"><img src="../assets/seal.png" alt="" width="38" height="38">SEAL Lab <i>/</i> Link</div>
+      <nav id="nav" aria-label="视图"></nav>
       <div class="tools">
-        <a id="language" href="../" lang="en"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>EN</a>
-        <button type="button" class="primary new-invite" data-compose><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>创建邀约</button>
+        <a id="language" href="../" hreflang="en">EN</a>
+        <button class="solid" data-act="goal"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>新建目标</button>
       </div>
     </div>
   </header>
-  <main>
-    <div class="wrap hero" id="network">
-      <div class="intro">
-        <h1>Link<span>.</span></h1>
-        <p>找到能和你一起做事的人。</p>
-        <div class="filters">
-          <label><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.75"/><circle cx="12" cy="12" r="4.5"/><circle fill="currentColor" stroke="none" cx="12" cy="12" r="1.8"/></svg><select id="task" aria-label="选择下一步行动"></select><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></label>
-          <label><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg><select id="city" aria-label="见面城市"></select><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></label>
-        </div>
-        <noscript><p>选一件要做的事和见面城市，看看谁愿意帮忙、自己能回馈什么，再写一份可以转发的邀约。</p><p>启用 JavaScript 体验连接图。</p></noscript>
-      </div>
-      <figure class="map" aria-label="虚构人物交互连接图">
-        <div class="visual">
-          <canvas aria-hidden="true" id="fibres"></canvas>
-          <canvas aria-hidden="true" id="paths"></canvas>
-          <div id="people"></div>
-          <button class="origin" aria-label="查看我的示例名片">我</button>
-        </div>
-        <figcaption><span class="legend yes">愿意帮这一步</span><span class="legend">其他名片</span><span class="example">虚构名片演示</span></figcaption>
-      </figure>
-      <section class="result" aria-label="连接详情">
-        <div class="row summary">
-          <span id="count"></span>
-          <div class="arrows">
-            <button id="previous" aria-label="上一位匹配者"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button>
-            <button id="next" aria-label="下一位匹配者"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
+  <main class="wrap">
+    <noscript>请启用 JavaScript 使用互动地图。</noscript>
+    <div id="mast"></div>
+    <div id="work">
+      <section id="desk">
+        <div id="bar"></div>
+        <div id="stage">
+          <div id="surface" tabindex="0" role="group" aria-label="拖动平移，按加减号缩放">
+            <canvas aria-hidden="true"></canvas><div id="nodes"></div>
           </div>
+          <div id="zoom"></div>
+          <div id="legend"></div>
+          <div id="region" hidden></div>
         </div>
-        <div aria-live="polite" aria-atomic="true">
-          <div class="profile"><strong id="who"></strong><span id="where"></span></div>
-          <dl id="exchange"></dl>
-        </div>
-        <button id="explain" class="text-button"></button>
+        <div id="panel" hidden></div>
+        <div id="strip"></div>
       </section>
+      <aside id="play"></aside>
     </div>
-    <section id="how" class="block">
-      <div class="wrap">
-        <h2>一条连接是怎样产生的？</h2>
-        <div class="steps">
-          <article>
-            <h3>把目标拆成一步</h3><p>做一台设备是目标。拿一块板子试试能否离线识别声音，别人就知道可以怎样参与。</p>
-            <a class="text-button" href="../lab/?tab=tree&amp;lang=zh" data-tab="tree">目标树<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
-          </article>
-          <article>
-            <h3>看对方愿意做什么</h3><p>对方愿意在同城见面，还明确愿意做你选的这件事，图上才会连线。共同兴趣只帮助排序。</p>
-            <a class="text-button" href="../lab/?tab=sphere&amp;lang=zh" data-tab="sphere">连接球<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
-          </article>
-          <article>
-            <h3>把交换写进邀约</h3><p>说清时间和双方各带什么。对方同意后再约见面，见过之后把结果和待验证的问题记下来。</p>
-            <a class="text-button" href="../lab/?tab=inbox&amp;lang=zh" data-tab="inbox">邀约<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
-          </article>
-        </div>
-      </div>
-    </section>
-    <section id="playground" class="block wrap playground">
-      <div>
-        <h2>体验完整原型</h2>
-        <p>在 Super Intent Link 原型里切换双方视角，从目标推演到发出邀约，再到记录见面的结果。模拟操作保存在当前浏览器。</p>
-      </div>
-      <div class="lab-pages">
-        <a href="../lab/?tab=world&amp;lang=zh" data-tab="world"><strong>世界线</strong><span>比较达成目标的几条路线</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
-        <a href="../lab/?tab=tree&amp;lang=zh" data-tab="tree"><strong>目标树</strong><span>把目标拆成可执行的行动</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
-        <a href="../lab/?tab=graph&amp;lang=zh" data-tab="graph"><strong>六维图</strong><span>选择话题与见面意愿</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
-        <a href="../lab/?tab=sphere&amp;lang=zh" data-tab="sphere"><strong>连接球</strong><span>看一条连接的双方供需</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
-        <a href="../lab/?tab=inbox&amp;lang=zh" data-tab="inbox"><strong>邀约</strong><span>切换双方视角，模拟约见</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
-        <a href="../lab/?tab=me&amp;lang=zh" data-tab="me"><strong>我的名片</strong><span>写下可以提供和需要的帮助</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
-      </div>
-    </section>
+    <footer id="foot"></footer>
   </main>
-  <footer><div class="wrap"><a class="wordmark" href="#top">SEAL Lab</a><p>在深圳，探索 AI、硬件与人与人之间的协作。</p><a href="#top">回到顶部 ↑</a></div></footer>
-
-  <dialog id="details" aria-labelledby="detail-title">
-    <form method="dialog"><button class="close" aria-label="关闭"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M6 18L18 6"/></svg></button></form>
-    <p class="eyebrow">示例连接</p>
-    <h2 id="detail-title"></h2>
-    <div id="rationale"></div>
-    <button class="primary wide" data-compose>起草一份邀约<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></svg></button>
-  </dialog>
-  <dialog id="profile" aria-labelledby="profile-heading">
-    <form method="dialog"><button class="close" aria-label="关闭"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M6 18L18 6"/></svg></button></form>
-    <p class="eyebrow">我的示例名片</p>
-    <h2 id="profile-heading">小禾 · 原型开发</h2>
-    <div class="note">
-      <b>你能提供什么</b>
-      <p>你可以和别人一起搭建原型，也愿意试用别人的设备，给出反馈。</p>
-    </div>
-    <p class="hint">蓝线指向愿意帮你完成当前行动的人。如果对方恰好需要你的帮助，左侧还会显示你能回馈什么。进入原型后可以试着修改名片。</p>
-    <a class="primary wide" href="../lab/?tab=me&amp;lang=zh" data-tab="me">体验编辑名片<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></svg></a>
-  </dialog>
-
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <dialog id="modal" aria-labelledby="heading"></dialog>
   <dialog id="invite" aria-labelledby="invite-heading">
     <form method="dialog"><button class="close" aria-label="关闭"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M6 18L18 6"/></svg></button></form>
     <p class="eyebrow">SEAL Lab · Link</p>

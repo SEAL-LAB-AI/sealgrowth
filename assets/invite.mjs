@@ -24,7 +24,7 @@ export function invitation({ t, note, defaults }) {
   const dialog = $('invite')
   let receiving = false
   let lastDefaults = ''
-  const labels = [t('What to do together','想一起做的事'),t('What the inviter brings','发起人能提供'),t('When and where','时间和地点')]
+  const labels = () => [t('What to do together','想一起做的事'),t('What the inviter brings','发起人能提供'),t('When and where','时间和地点')]
 
   function editor() {
     $('edit').hidden = false
@@ -33,9 +33,8 @@ export function invitation({ t, note, defaults }) {
     if (!dialog.open) dialog.showModal()
     $('ask').focus()
   }
-  for (const opener of document.querySelectorAll('[data-compose]')) {
-    opener.addEventListener('click',()=>{
-      if ($('details').open) $('details').close()
+  document.addEventListener('click',event=>{
+      if (!event.target.closest('[data-compose]')) return
       const values = defaults()
       if (lastDefaults !== JSON.stringify(values)) {
         lastDefaults = JSON.stringify(values)
@@ -43,14 +42,13 @@ export function invitation({ t, note, defaults }) {
       }
       receiving = false
       editor()
-    })
-  }
+  })
   function preview(data) {
     $('edit').hidden = true
     $('preview').hidden = false
     $('invite-heading').textContent = receiving ? t('An invitation to meet','一份见面邀请') : t('Your invitation','预览邀约')
     $('letter').replaceChildren()
-    fields.forEach((key,i)=>note($('letter'),labels[i],data[key]))
+    fields.forEach((key,i)=>note($('letter'),labels()[i],data[key]))
     $('feedback').textContent = ''
     $('share-field').hidden = receiving
     $('reply-field').hidden = !receiving
@@ -116,9 +114,6 @@ export function invitation({ t, note, defaults }) {
       const here = new URL(location.href)
       here.hash = ''
       history.replaceState(null,'',here)
-      const other = new URL($('language').href)
-      other.hash = ''
-      $('language').href = other.href
     }
     receiving = false
   }
