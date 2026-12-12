@@ -1,4 +1,4 @@
-// Generate the two static home pages and preserve existing public entry URLs.
+// One app. Localized metadata and relative asset paths preserve existing links.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -30,136 +30,63 @@ function home(zh) {
   const t = (en,cn) => zh ? cn : en
   const root = zh ? '../' : './'
   const path = zh ? 'zh/' : ''
-  const title = t('Link — SEAL Lab', 'Link 意图连接网络 — SEAL Lab')
-  const summary = t('Choose a task and a city. See who can help, what you can offer back and how to invite someone to meet.', '选一件要做的事和见面城市，看看谁愿意帮忙、自己能回馈什么，再写一份可以转发的邀约。')
-  const steps = [
-    ['tree', 'Pick one task', '把目标拆成一步', '“Build a device” is a goal. Testing whether a board can recognise a sound offline is a task someone can join.', '做一台设备是目标。拿一块板子试试能否离线识别声音，别人就知道可以怎样参与。', 'Goal tree','目标树'],
-    ['sphere', 'Find a willing partner', '看对方愿意做什么', 'A link appears when someone in the meeting city offers the help you chose. A shared interest alone is not enough.', '对方愿意在同城见面，还明确愿意做你选的这件事，图上才会连线。共同兴趣只帮助排序。','Connection map','连接球'],
-    ['inbox', 'Agree on a result', '把交换写进邀约', 'Suggest a time and say what each person will bring. After you meet, record what worked and what still needs testing.', '说清时间和双方各带什么。对方同意后再约见面，见过之后把结果和待验证的问题记下来。','Invitations','邀约']
-  ]
-  const lab = [
-    ['world','Timeline','世界线','Compare paths to one goal','比较达成目标的几条路线'],
-    ['tree','Goal tree','目标树','Break a goal into actions','把目标拆成可执行的行动'],
-    ['graph','Preferences','六维图','Set interests and boundaries','选择话题与见面意愿'],
-    ['sphere','Connection map','连接球','Explore both sides of a match','看一条连接的双方供需'],
-    ['inbox','Invitations','邀约','Try both sides of a meeting','切换双方视角，模拟约见'],
-    ['me','Profile','我的名片','Edit what you need and offer','写下可以提供和需要的帮助']
-  ]
-  const link = (tab) => `${root}lab/?tab=${tab}&amp;lang=${t('en','zh')}`
+  const title = t('Link · Worldline simulator — SEAL Lab','Link · 世界线模拟器 — SEAL Lab')
+  const summary = t('Map a goal, find collaborators and compare how decisions change the chance of finishing on time.', '在世界地图上选择路线，连接伙伴，推演每次行动如何改变按时达成目标的概率。')
   return `<!doctype html>
-<html lang="${t('en','zh-CN')}">
+<html lang="${zh ? 'zh-CN' : 'en'}">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f9faf8">
-  <meta name="description" content="${summary}">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101010">
+  <meta name="color-scheme" content="dark">
   <title>${title}</title>
-  <link rel="canonical" href="${base}${path}">
-  <link rel="alternate" hreflang="en" href="${base}">
+  <meta name="description" content="${summary}">
+  <link rel="canonical" href="${base + path}">
   <link rel="alternate" hreflang="zh-CN" href="${base}zh/">
+  <link rel="alternate" hreflang="en" href="${base}">
   <meta property="og:title" content="${title}">
   <meta property="og:description" content="${summary}">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="${base}${path}">
-  <meta property="og:image" content="${base}assets/${t('share.png','share-zh.png')}">
-  <meta property="og:image:alt" content="${t('SEAL Lab Link network with four fictional profiles','SEAL Lab Link 连接图与四张示例名片')}">
-  <link rel="icon" type="image/png" href="${root}assets/seal.png">
-  <link rel="stylesheet" href="${root}assets/link.css">
-  <script type="module" src="${root}assets/link.mjs"></script>
+  <meta property="og:url" content="${base + path}">
+  <meta property="og:image" content="${base}assets/share${zh?'-zh':''}.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="${root}assets/seal.png">
+  <link rel="stylesheet" href="${root}assets/link.css?v=2">
+  <script type="module" src="${root}assets/link.mjs?v=2"></script>
 </head>
 <body>
-  <a class="skip" href="#network">${t('Skip to the network','直接进入连接图')}</a>
-  <header class="mast" id="top">
-    <div class="wrap toolbar">
-      <a class="wordmark" href="./" aria-label="SEAL Lab"><img src="${root}assets/seal.png" width="47" height="47" alt="">SEAL Lab</a>
-      <nav aria-label="${t('Explore Link','主要导航')}">
-        <a href="#network">${t('Network','连接网络')}</a>
-        <a href="#how">${t('How it works','连接原理')}</a>
-        <a href="#playground">${t('Playground','原型体验')}</a>
-      </nav>
+  <header>
+    <div class="top wrap">
+      <div class="brand"><img src="${root}assets/seal.png" alt="" width="38" height="38">SEAL Lab <i>/</i> Link</div>
+      <nav id="nav" aria-label="${t('Views','视图')}"></nav>
       <div class="tools">
-        <a id="language" href="${t('zh/','../')}" lang="${t('zh-CN','en')}">${icon('globe')}${t('中文','EN')}</a>
-        <button type="button" class="primary new-invite" data-compose>${icon('plus')}${t('Create invite','创建邀约')}</button>
+        <a id="language" href="${zh?'../':'./zh/'}" hreflang="${zh?'en':'zh-CN'}">${t('中文','EN')}</a>
+        <button class="solid" data-act="goal">${icon('plus')}${t('New goal','新建目标')}</button>
       </div>
     </div>
   </header>
-  <main>
-    <div class="wrap hero" id="network">
-      <div class="intro">
-        <h1>Link<span>.</span></h1>
-        <p>${t('Find someone to build with.', '找到能和你一起做事的人。')}</p>
-        <div class="filters">
-          <label>${icon('target')}<select id="task" aria-label="${t('Choose your next task','选择下一步行动')}"></select>${icon('down')}</label>
-          <label>${icon('pin')}<select id="city" aria-label="${t('Meeting city','见面城市')}"></select>${icon('down')}</label>
-        </div>
-        <noscript><p>${summary}</p><p>${t('Enable JavaScript to try the map.','启用 JavaScript 体验连接图。')}</p></noscript>
-      </div>
-      <figure class="map" aria-label="${t('Interactive network with fictional people','虚构人物交互连接图')}">
-        <div class="visual">
-          <canvas aria-hidden="true" id="fibres"></canvas>
-          <canvas aria-hidden="true" id="paths"></canvas>
-          <div id="people"></div>
-          <button class="origin" aria-label="${t('See your example profile','查看我的示例名片')}">${t('You','我')}</button>
-        </div>
-        <figcaption><span class="legend yes">${t('Can help','愿意帮这一步')}</span><span class="legend">${t('Other profiles','其他名片')}</span><span class="example">${t('Fictional profiles','虚构名片演示')}</span></figcaption>
-      </figure>
-      <section class="result" aria-label="${t('Connection details','连接详情')}">
-        <div class="row summary">
-          <span id="count"></span>
-          <div class="arrows">
-            <button id="previous" aria-label="${t('Previous match','上一位匹配者')}">${icon('previous')}</button>
-            <button id="next" aria-label="${t('Next match','下一位匹配者')}">${icon('next')}</button>
+  <main class="wrap">
+    <noscript>${t('Enable JavaScript for the interactive map.','请启用 JavaScript 使用互动地图。')}</noscript>
+    <div id="mast"></div>
+    <div id="work">
+      <section id="desk">
+        <div id="bar"></div>
+        <div id="stage">
+          <div id="surface" tabindex="0" role="group" aria-label="${t('Drag to pan, use + or − to zoom','拖动平移，按加减号缩放')}">
+            <canvas aria-hidden="true"></canvas><div id="nodes"></div>
           </div>
+          <div id="zoom"></div>
+          <div id="legend"></div>
+          <div id="region" hidden></div>
         </div>
-        <div aria-live="polite" aria-atomic="true">
-          <div class="profile"><strong id="who"></strong><span id="where"></span></div>
-          <dl id="exchange"></dl>
-        </div>
-        <button id="explain" class="text-button"></button>
+        <div id="panel" hidden></div>
+        <div id="strip"></div>
       </section>
+      <aside id="play"></aside>
     </div>
-    <section id="how" class="block">
-      <div class="wrap">
-        <h2>${t('How a link forms', '一条连接是怎样产生的？')}</h2>
-        <div class="steps">${steps.map(([tab,en,cn,copy,zhCopy,action,zhAction]) => `
-          <article>
-            <h3>${t(en,cn)}</h3><p>${t(copy,zhCopy)}</p>
-            <a class="text-button" href="${link(tab)}" data-tab="${tab}">${t(action,zhAction)}${icon('jump')}</a>
-          </article>`).join('')}
-        </div>
-      </div>
-    </section>
-    <section id="playground" class="block wrap playground">
-      <div>
-        <h2>${t('Link playground','体验完整原型')}</h2>
-        <p>${t('Explore the original Super Intent Link prototype in Chinese. Switch roles, try an invitation and trace what happens after a meeting. The simulation stays in this browser.','在 Super Intent Link 原型里切换双方视角，从目标推演到发出邀约，再到记录见面的结果。模拟操作保存在当前浏览器。')}</p>
-      </div>
-      <div class="lab-pages">${lab.map(([tab,en,cn,copy,zhCopy])=>`
-        <a href="${link(tab)}" data-tab="${tab}"><strong>${t(en,cn)}</strong><span>${t(copy,zhCopy)}</span>${icon('jump')}</a>`).join('')}
-      </div>
-    </section>
+    <footer id="foot"></footer>
   </main>
-  <footer><div class="wrap"><a class="wordmark" href="#top">SEAL Lab</a><p>${t('AI, hardware and human collaboration in Shenzhen.','在深圳，探索 AI、硬件与人与人之间的协作。')}</p><a href="#top">${t('Back to top ↑','回到顶部 ↑')}</a></div></footer>
-
-  <dialog id="details" aria-labelledby="detail-title">
-    <form method="dialog"><button class="close" aria-label="${t('Close','关闭')}">${icon('close')}</button></form>
-    <p class="eyebrow">${t('Example connection','示例连接')}</p>
-    <h2 id="detail-title"></h2>
-    <div id="rationale"></div>
-    <button class="primary wide" data-compose>${t('Draft an invite','起草一份邀约')}${icon('right')}</button>
-  </dialog>
-  <dialog id="profile" aria-labelledby="profile-heading">
-    <form method="dialog"><button class="close" aria-label="${t('Close','关闭')}">${icon('close')}</button></form>
-    <p class="eyebrow">${t('Your example profile','我的示例名片')}</p>
-    <h2 id="profile-heading">${t('He · Prototype builder','小禾 · 原型开发')}</h2>
-    <div class="note">
-      <b>${t('What you bring','你能提供什么')}</b>
-      <p>${t('You can build a prototype or try someone else’s device and give feedback.','你可以和别人一起搭建原型，也愿意试用别人的设备，给出反馈。')}</p>
-    </div>
-    <p class="hint">${t('The blue lines follow your selected task. If someone also needs what you offer, the map shows the exchange. Edit a practice profile in the Chinese playground to try different offers.','蓝线指向愿意帮你完成当前行动的人。如果对方恰好需要你的帮助，左侧还会显示你能回馈什么。进入原型后可以试着修改名片。')}</p>
-    <a class="primary wide" href="${link('me')}" data-tab="me">${t('Try the profile editor','体验编辑名片')}${icon('right')}</a>
-  </dialog>
-
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <dialog id="modal" aria-labelledby="heading"></dialog>
   <dialog id="invite" aria-labelledby="invite-heading">
     <form method="dialog"><button class="close" aria-label="${t('Close','关闭')}">${icon('close')}</button></form>
     <p class="eyebrow">SEAL Lab · Link</p>
@@ -189,8 +116,8 @@ function home(zh) {
 
 save('index.html', home(false))
 save('zh/index.html', home(true))
-for (const path of ['advisory.html','method.html','review.html','open/index.html','open/review-offline.html','zh/advisory.html','link/index.html','zh/link/index.html']) {
-  const zh = path.startsWith('zh/')
+for (const path of ['lab/index.html','advisory.html','method.html','review.html','open/index.html','open/review-offline.html','zh/advisory.html','link/index.html','zh/link/index.html']) {
+  const zh = path.startsWith('zh/') || path === 'lab/index.html'
   const prefix = '../'.repeat(path.split('/').length - 1) || './'
   const dest = prefix + (zh ? 'zh/' : '')
   save(path,`<!doctype html>

@@ -1,236 +1,560 @@
-import { cards, actions, matches, branches } from './matching.mjs'
-import { network } from './network.mjs'
-import { invitation } from './invite.mjs'
+import {scenario,templates,chance,firstOpen,minDays,probability,attempt,outcomes,applyEvidence,fork,rates} from './engine.mjs'
+import {network,locations,center} from './network.mjs'
+import {contacts} from './contacts.mjs'
+import {invitation} from './invite.mjs'
 
-const zh = document.documentElement.lang === 'zh-CN'
-const t = (en,cn) => zh ? cn : en
-const $ = id => document.getElementById(id)
-const cityNames = {
-  sz: ['Shenzhen','深圳'], sh: ['Shanghai','上海'],
-  bj: ['Beijing','北京'], hz: ['Hangzhou','杭州']
+const $=id=>document.getElementById(id)
+const zh=document.documentElement.lang==='zh-CN'
+const t=(en,cn)=>zh?cn:en
+const word=item=>Array.isArray(item)?t(...item):item
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const txt=item=>esc(word(item))
+const num=p=>p===100?'100':p===0?'0':p<.05?'<0.1':p>=99.95?'>99.9':p.toFixed(1)
+const pct=p=>esc(num(p))+'%'
+const delta=(a,b)=>((b-a)>=.05?'+':'')+(Math.abs(b-a)<.05?'0.0':(b-a).toFixed(1))+t(' pp',' 个百分点')
+const day=n=>zh?n+' 天':n+(n===1?' day':' days')
+const ordinal=n=>t('Day '+n,'第 '+n+' 天')
+const regionNames=new Intl.DisplayNames([zh?'zh-CN':'en'],{type:'region'})
+const country=id=>regionNames.of(id)
+const icons={
+  map:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16m6 2V5',
+  lines:'M4 5v11a4 4 0 0 0 4 4h12M4 5h16M4 9c0 3 2 4 5 4h7m1-11 3 3-3 3m0 9 3 3-3 3m-4-13 3 3-3 3',
+  people:'M9 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0m-8 13a3 3 0 1 0 6 0 3 3 0 1 0-6 0m16 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0M10 8l-4 7m8-7 4 7M7 18h10',
+  log:'M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l4 2',
+  goal:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0m5 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 12 21 3',
+  clock:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 6v6l4 2',
+  undo:'M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2',
+  down:'m6 9 6 6 6-6',plus:'M4 12h16M12 4v16',minus:'M4 12h16',
+  settings:'M3 6h4m4 0h10M3 18h10m4 0h4M7 3h4v6H7zm6 12h4v6h-4Z',
+  reset:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5M9 12h6m-3-3v6',
+  close:'m6 6 12 12M18 6 6 18',next:'m9 6 6 6-6 6',check:'M4 13l5 5L20 6',
+  play:'M6 4v16l13-8Z',expand:'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6',
+  info:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 11v5m0-9v.5',
+  pin:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0M9 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+  swap:'M3 7h18l-4-4M21 17H3l4 4'
 }
-const tasks = [
-  [t('Collaborate','找人合作'),[
-    ['make','Try a prototype','一起试一台样机'],
-    ['problem','Study a workflow','走一遍现场流程'],
-    ['judge','Review a prototype','讨论原型反馈']
-  ]],
-  [t('Land a project','找到付费项目'),[
-    ['buyer','Find a first buyer','找到首位买方'],
-    ['delivery','Plan a delivery','算清交付成本'],
-    ['repeat','Win repeat work','了解复购原因'],
-    ['working','Map cash flow','梳理现金流']
-  ]],
-  [t('Learn a skill','学习一门技术'),[
-    ['explain','Learn a concept','讲透一项技术'],
-    ['try','Repeat a test','复现一个实验'],
-    ['check','Test an assumption','检验一个判断']
-  ]],
-  [t('Fund a project','筹备项目资金'),[
-    ['gap','Price a funding gap','算清资金缺口'],
-    ['proof','Gather evidence','整理交付证据'],
-    ['fit','Review terms','核实出资条件']
-  ]]
-]
-const people = {
-  mu: ['Mu','Nanshan','Has helped buy factory software and wants to test a smaller quality-control tool.', '参与过两次工厂软件采购，想在质检工位上试一套更轻的工具。'],
-  qiao: ['Qiao','Bao’an','Tracks production errors and can show where a worker first notices one.', '跟过产线换型，愿意带你走一遍返工和错件处理流程。'],
-  lin: ['Lin','Futian','Plans payment schedules for equipment orders and can trace cash gaps.', '做过设备项目的回款计划，能一起拆解账期和现金缺口。'],
-  zao: ['Zao','Nanshan','Has deployed vision models and can run a side-by-side test on real samples.', '做过视觉模型落地，愿意带着真实样本跑一组对照实验。'],
-  yu: ['Yu','Yangpu','Has delivered enterprise tools and can explain how teams accept a purchase.', '交付过企业工具，熟悉用户怎样参与采购验收。'],
-  bei: ['Bei','Xuhui','Builds open-source tools and can help choose a baseline for a model test.', '做过开源工具，能一起选对照组、看模型的评测结果。'],
-  lu: ['Lu','Jing’an','Has sold services through partners and can break down the timing of fees.', '做过服务商渠道交付，愿意拿一笔订单拆分服务费与回款。'],
-  ye: ['Ye','Haidian','Has managed purchases and can compare two different designs for a pilot.', '有工具采购经验，可以比较两种试点设计和所需预算。'],
-  zhou: ['Zhou','Haidian','Builds inference services and helps newcomers reproduce an experiment.', '做过推理服务，愿意和刚入门的人一起跑通一个实验。'],
-  zhu: ['Zhu','Binjiang','Has worked in e-commerce operations and can share what prompted repeat orders.', '做过电商流程改造，可以复盘采购后什么样的改善促成续单。'],
-  ran: ['Ran','Yuhang','Studies the cash flow of service teams and can map payment milestones.', '研究过企业服务的回款周期，能比较几种实际付款节点。'],
-  mo: ['Mo','Xihu','Helps test early products and turn a model benchmark into a hands-on workshop.', '参与过开源 AI 项目，能试用小样并一起理解评测误差。']
+const icon=(id)=>`<svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="${id==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[id]}"/></svg>`
+const button=(id,html,cls='',label='',attrs='')=>`<button type="button" class="${cls}" data-act="${id}" ${label?'title="'+esc(label)+'" aria-label="'+esc(label)+'"':''} ${attrs}>${html}</button>`
+const ib=(id,svg,label,cls='square')=>button(id,icon(svg),cls,label)
+const option=(id,label,value)=>`<option value="${esc(id)}" ${String(value)===String(id)?'selected':''}>${esc(label)}</option>`
+const select=(id,label,options)=>`<label class="select"><select id="${id}" aria-label="${esc(label)}">${options}</select>${icon('down')}</label>`
+const mapTitle=t('World map','世界版图')
+const tabs={map:mapTitle,lines:t('Worldlines','世界线'),people:t('People','人物连接'),log:t('Event log','事件记录')}
+const deck=contacts(t,zh)
+const url=new URL(location.href)
+const query=url.searchParams
+const key='seal.lab.link.v2'
+let stored=true
+function read(){
+  try {
+    const data=JSON.parse(localStorage.getItem(key))
+    if(data?.books?.[data.current]?.game?.routes?.length) return data
+  } catch {stored=false}
+  return {current:0,books:[{game:scenario(),history:[]}]}
 }
-const phrases = {
-  budget: 'Review a past purchase', field: 'Walk through a real workflow',
-  pilot: 'Assess a paid pilot', build: 'Build a prototype together',
-  accept: 'Define acceptance criteria', channel: 'Map sales channels',
-  renew: 'Review a repeat order', terms: 'Map the payment schedule',
-  capital: 'Review use of funds', teach: 'Explain the technique',
-  eval: 'Run a benchmark together', feedback: 'Give prototype feedback',
-  recruit: 'Recruit interview participants'
+const data=read()
+const book=()=>data.books[data.current]
+const game=()=>book().game
+const active=()=>game().routes.find(r=>r.id===game().selected)
+const left=()=>game().limit-game().day
+const odds=r=>probability(r,left())
+const stageLabel=s=>txt(s.name)
+const events=()=>book().history
+const latest=()=>events().at(-1)
+const routes=()=>game().routes
+let view='map',focus=false,filter='single',reverse=false,sort='default',region=null,toastTimer
+let city=Object.hasOwn(deck.cityNames,query.get('city'))?query.get('city'):'sz'
+let step=deck.tasks.flatMap(g=>g[1]).some(row=>row[0]===query.get('step'))?query.get('step'):'make'
+let person=query.get('person'), matches=[], contact
+function save(){
+  try { localStorage.setItem(key,JSON.stringify(data)); stored=true }
+  catch { stored=false }
 }
-const describe = key => zh ? actions[key] : phrases[key]
-const name = profile => t(people[profile.id][0],profile.name)
-const area = profile => t(people[profile.id][1],profile.place)
-const task = $('task')
-const city = $('city')
-const self = cards.find(profile => profile.id === 'self')
-const members = cards.filter(profile => profile.id !== self.id && profile.active && profile.meet >= 0)
-const url = new URL(location.href)
-const language = $('language')
-const otherLocale = new URL(language.href)
-
-for (const [label,group] of tasks) {
-  const options = document.createElement('optgroup')
-  options.label = label
-  for (const [id,en,cn] of group) options.append(new Option(t(en,cn),id))
-  task.append(options)
+function notify(message) {
+  clearTimeout(toastTimer)
+  $('toast').innerHTML=message
+  $('toast').hidden=false
+  toastTimer=setTimeout(()=>$('toast').hidden=true,4200)
 }
-for (const [key,labels] of Object.entries(cityNames)) city.add(new Option(t(...labels),key))
-function choose(select,value) {
-  if (Array.from(select.options).some(item => item.value === value)) select.value = value
+function change(source,how) {
+  const before=structuredClone(game()), was=rates(before)
+  const result=how()
+  const after=rates(game()), id=game().selected
+  const action={source,before,was,after,id,day:game().day,route:active().name, ...result}
+  events().push(action)
+  save();render()
+  const prev=was[id]??was[before.selected]
+  notify(`${txt(action.label)}　${pct(prev)} → ${pct(after[id])} ${button('undo',t('Undo','撤销'))}`)
 }
-choose(task,url.searchParams.get('step'))
-choose(city,url.searchParams.get('city'))
-
-let visible = []
-let valid = []
-let selected
-let alternative
-const draw = network(id => {
-  showMember(id)
-  if (window.matchMedia('(max-width:820px)').matches && $('explain').getBoundingClientRect().bottom > innerHeight) {
-    $('explain').scrollIntoView({block:'end'})
+function undo(){
+  if(!latest()) return
+  book().game=events().pop().before
+  region=null
+  save();render()
+  notify(t('Last change undone.','已撤销上一次操作。'))
+}
+const chart=network($('surface'),place=>{
+  region=place
+  const r=routes().find(r=>r.code===place.code)
+  if(r) game().selected=r.id
+  save();render()
+},id=>{
+  const [kind,value,index]=id.split('-')
+  if(kind==='person'){person=value;render();return}
+  if(kind==='me'){compose();return}
+  if(kind==='start'){goals(false);return}
+  if(kind==='end'){settings();return}
+  choose(+value)
+  if(kind==='step') factor(+index)
+},z=>{$('ratio').textContent=Math.round(z*100)+'%'})
+function choose(id){
+  if(routes().some(r=>r.id===id)) game().selected=id
+  if(view==='lines' && focus && !document.querySelector('[data-node="route-'+id+'"]')) filter='single'
+  region=null
+  save();render()
+}
+function jump(tab,write=true){
+  if(!Object.hasOwn(tabs,tab)) tab='map'
+  view=tab;region=null
+  $('desk').classList.remove('expanded')
+  if(write) history.pushState(null,'','#'+tab)
+  render()
+}
+function address(){
+  const hash=location.hash.slice(1)
+  const code=hash || query.get('tab')
+  if(Object.hasOwn(tabs,code)) return jump(code,false)
+  if(['world','tree','playground'].includes(code)) jump('lines',false)
+  else if(['how','graph','sphere','inbox','me'].includes(code) || query.get('step') || query.get('person') || query.get('city')) jump('people',false)
+  else jump('map',false)
+}
+function render(){
+  const g=game(), r=active()
+  $('nav').innerHTML=Object.entries(tabs).map(([id,title])=>button('tab-'+id,icon(id)+title,'','',id===view?'aria-current="page"':'')).join('')
+  $('mast').innerHTML=`<div class="subject"><span class="over">${icon('goal')} ${t('CURRENT GOAL','当前目标')}</span><h1>${button('goals','<span>'+txt(g.title)+'</span>'+icon('down'))}</h1></div>
+    <div class="timeline">${button('settings',icon('clock')+'<strong>'+ordinal(g.day)+'</strong> / '+day(g.limit),'date',t('Edit deadline and odds','调整期限和概率'))}
+    <div class="ruler"><b style="width:${100*g.day/g.limit}%"></b></div></div>
+    ${button('undo',icon('undo')+'<span>'+t('Undo','撤销')+'</span>','outline undo',t('Undo last action','撤销最近一次操作'),latest()?'':'disabled')}`
+  const langURL=new URL(zh?'../':'zh/',location.href)
+  langURL.searchParams.set('city',city);langURL.searchParams.set('step',step)
+  if(person) langURL.searchParams.set('person',person)
+  langURL.hash=view
+  $('language').href=langURL.href
+  $('desk').dataset.mode=view
+  $('stage').hidden=view==='log'
+  $('panel').hidden=!['people','log'].includes(view)
+  $('strip').hidden=view==='people'
+  $('region').hidden=!region
+  $('panel').replaceChildren()
+  $('zoom').innerHTML=ib('in','plus',t('Zoom in','放大'))+'<span id="ratio">100%</span>'+ib('out','minus',t('Zoom out','缩小'))+ib('fit','reset',t('Fit and reset layout','复位视角和节点'))+ib('expand','expand',t('Toggle full view','切换全屏视图'))
+  if(view==='map') mapView()
+  if(view==='lines') linesView()
+  if(view==='people') peopleView()
+  if(view==='log') journal()
+  $('strip').innerHTML=routes().map(item=>button('route-'+item.id,`<span><i></i>${txt(item.name)}</span><b>${pct(odds(item))}</b>`,'route'+(item.id===r.id?' active':''),word(item.name)+' · '+country(item.code),'aria-pressed="'+(item.id===r.id)+'"')).join('')
+  const strip=$('strip'),chosen=strip.querySelector('.active')
+  if(chosen && (chosen.offsetLeft+chosen.offsetWidth>strip.scrollLeft+strip.clientWidth || chosen.offsetLeft<strip.scrollLeft)) strip.scrollLeft=chosen.offsetLeft-12
+  play()
+  $('foot').innerHTML=`<span>${stored?t('Saved in this browser','仅保存在本机浏览器'):t('Storage unavailable · session only','本机存储不可用，刷新后会丢失进度')}</span><span>${t('Illustrative probabilities','概率为情景试算')} · ${button('settings',t('How it works','推算依据'))} ${view==='map'?'　·　Natural Earth':''}</span>`
+}
+const branchButton=()=>button('fork',icon('plus')+t('New branch','新建分支'),'outline')
+function mapView(){
+  const r=active()
+  const selected=region?.code||r.code
+  const opts=[...new Set(locations.concat(routes().map(i=>i.code)))].sort((a,b)=>country(a).localeCompare(country(b),zh?'zh':'en')).map(id=>option(id,country(id),selected)).join('')
+  $('bar').innerHTML=`<div class="choice">${icon('pin')}${select('location',t('Country or region','国家或地区'),opts)}</div><span class="hint desktop">${t('Select a country to explore a route','选择国家或地区，探索新的路线')}</span>${branchButton()}`
+  const dirs={1:[-1,1],2:[1,-1],3:[1,1],4:[-1,-1],5:[1,1]}
+  const items=routes().map(i=>({
+    id:'place-'+i.id,xy:[i.lon,i.lat],dir:dirs[i.id],type:'place',selected:i===r,
+    html:`<b>${txt(i.name)}</b><span>${pct(odds(i))}</span>`,title:country(i.code)+' · '+word(i.name)+' · '+word(i.mode)
+  }))
+  const home=items.find(i=>i.selected)
+  const edges=items.filter(i=>!i.selected).map(i=>({a:home.id,b:i.id,kind:'arch',strong:i.id===(r.id===1?'place-2':'place-1')}))
+  chart.show({kind:'map',key:'map'+data.current,items,edges,code:selected,regionName:country})
+  $('legend').innerHTML=`<span><i class="target-dot"></i>${t('Selected route','当前路线')}</span><span><i class="dash"></i>${t('Alternative','备选路线')}</span>`
+  if(region) $('region').innerHTML=`<b>${esc(country(region.code))}</b> ${button('fork',icon('plus')+t('Start here','在此开辟分支'),'solid')}${ib('dismiss','close',t('Close','关闭'))}`
+}
+function linesView(){
+  const r=active()
+  let lineList=routes().slice()
+  if(focus) {
+    if(filter==='single') lineList=[r]
+    if(filter==='prob') lineList.sort((a,b)=>odds(b)-odds(a)).splice(2)
+    if(filter==='time') lineList.sort((a,b)=>minDays(a)-minDays(b) || odds(b)-odds(a)).splice(2)
+    if(filter==='possible') lineList=lineList.filter(a=>odds(a)>0)
+    if(!lineList.length) {lineList=[r];filter='single'}
   }
-})
-function updateLinks() {
-  const params = new URLSearchParams({city:city.value,step:task.value,person:selected.id})
-  const current = new URL(location.href)
-  const isDefault = city.value === 'sz' && task.value === 'make' && selected.id === 'mu'
-  current.search = isDefault ? '' : params.toString()
-  history.replaceState(null,'',current)
-  otherLocale.search = current.search
-  otherLocale.hash = current.hash
-  language.href = otherLocale.href
-  for (const link of document.querySelectorAll('[data-tab]')) {
-    const page = new URL(link.href)
-    for (const [key,value] of params) page.searchParams.set(key,value)
-    link.href = page.href
+  if(!focus && sort==='odds') lineList.sort((a,b)=>odds(b)-odds(a))
+  if(!focus && sort==='days') lineList.sort((a,b)=>minDays(a)-minDays(b))
+  const filters=[['single',t('Selected','只看当前')],['prob',t('Top 2 odds','概率前两条')],['time',t('Fastest 2','最快两条')],['possible',t('Still feasible','仍有机会')]]
+  const narrow=select('filter',t('Focus on','收敛条件'),filters.map(([id,title])=>option(id,title,filter)).join(''))
+  $('bar').innerHTML=`<div class="seg">${button('diverge',t('Diverge','发散'),focus?'':'on')}${button('converge',t('Focus','收敛'),focus?'on':'')}</div>
+    ${focus?narrow:select('sort',t('Sort routes','路线排序'),[['default',t('Creation','创建顺序')],['odds',t('Best odds','概率优先')],['days',t('Fastest','耗时最短')]].map(([id,label])=>option(id,label,sort)).join(''))}
+    ${button('reverse',icon('swap')+t(reverse?'Backward':'Forward',reverse?'倒推':'正推'),'quiet')}${branchButton()}`
+  const coords=(x,y)=>[(reverse?-1:1)*x,y]
+  const items=[{id:'start',xy:coords(-.51,0),html:icon('map')+'<span>'+t('Start','起点')+'</span>',type:'terminal',title:t('Select goal','切换目标')},
+    {id:'end',xy:coords(.51,0),html:icon('goal')+'<span>'+t('Goal','目标')+'</span>',type:'terminal',title:word(game().title)}]
+  const edges=[]
+  lineList.forEach((row,i)=>{
+    const y=i-(lineList.length-1)/2
+    const selected=row===r, line='route-'+row.id
+    items.push({id:line,xy:coords(-.345,y),type:'path',selected,html:`<b>${txt(row.name)}</b><span>${pct(odds(row))}</span>`})
+    let from=line
+    const link=(a,b)=>edges.push({a,b,kind:'lane',strong:selected})
+    link('start',line)
+    row.stages.forEach((s,j)=>{
+      const id='step-'+row.id+'-'+j
+      const title=word(s.name)+' · '+(s.done?t('Completed','已完成'):chance(s)+'% / '+day(s.d))
+      items.push({id,xy:coords(-.176+j*.166,y),type:'milestone'+(s.done?' complete':''),selected,title,
+        html:`<span class="bead">${s.done?icon('check'):j+1}</span><small>${stageLabel(s)}</small><em>${s.done?t('Done','完成'):chance(s)+'%'}</em>`})
+      link(from,id);from=id
+    })
+    link(from,'end')
+  })
+  chart.show({kind:'lines',key:['lines',data.current,focus,filter,reverse,sort,lineList.length].join('/'),items,edges,count:lineList.length})
+  $('legend').textContent=lineList.includes(r) ? t('Drag nodes · Select a step to add evidence','拖动节点调整布局 · 点步骤加入因素') : t('Selected route outside filter','当前路线不在筛选结果内')
+}
+function peopleView(){
+  const cityMenu=Object.entries(deck.cityNames).map(([id,n])=>option(id,word(n),city)).join('')
+  const tasks=deck.tasks.map(([group,rows])=>`<optgroup label="${esc(group)}">${rows.map(([id,en,cn])=>option(id,t(en,cn),step)).join('')}</optgroup>`).join('')
+  $('bar').innerHTML=select('city',t('City','见面城市'),cityMenu)+select('task',t('Activity','合作行动'),tasks)+button('invite',icon('plus')+t('Invite','创建邀约'),'outline','','data-compose')
+  matches=deck.find(city,step)
+  contact=matches.find(m=>m.person.id===person)||matches[0]
+  person=contact?.person.id
+  const items=[{id:'me',xy:[0,0],type:'me',html:t('Me','我'),title:t('Create invite','创建邀约')}]
+  const edges=[]
+  matches.forEach(({person:p,direct},i)=>{
+    const a=(i+.5)*Math.PI*2/matches.length
+    const id='person-'+p.id
+    items.push({id,type:'person',xy:[Math.cos(a),Math.sin(a)],selected:p.id===person,
+      html:`<b>${esc(deck.name(p))}</b><small>${esc(deck.area(p))} · ${direct.length?t('Match','可合作'):t('Other','其他行动')}</small>`})
+    edges.push({a:'me',b:id,strong:!!direct.length})
+  })
+  chart.show({kind:'people',key:'people-'+city,items,edges})
+  $('legend').textContent=t('Fictional profiles · Solid lines match this task','虚构名片 · 实线表示匹配当前行动')
+  if(!contact){ $('panel').textContent=t('No profiles here. Try another city.','当前没有名片，请切换城市。');return }
+  const {person:p,direct,back}=contact
+  const ability=direct[0] || p.offers[0]
+  const related=deck.tasks.flatMap(g=>g[1]).find(([code])=>deck.find(city,code).some(m=>m.person.id===p.id && m.direct.length))
+  const other=related?button('match-'+related[0],t('Try ','切换到')+esc(t(related[1],related[2]))+icon('next'),'outline'):''
+  $('panel').innerHTML=`<div class="bio"><h3>${esc(deck.name(p))} <small>${esc(deck.area(p))}</small></h3>
+    <p>${esc(deck.people[p.id][zh?3:2])}</p>
+    <p>${t('Offers','可以提供')}　${esc(deck.describe(ability))}${back.length?'　·　'+t('In return','你能回馈')+'　'+esc(deck.describe(back[0])):''}</p>
+    <div class="actions">${direct.length?button('contact',icon('plus')+t('Add to route','将这次认识加入路线'),'solid'):other}${button('invite',t('Draft invite','写邀约'),'outline','','data-compose')}</div></div>`
+}
+const sourceLabel=id=>({edit:t('Settings','调整'),run:t('Simulation','推演'),fact:t('Recorded','实记'),idea:t('What if','假设'),branch:t('Branch','分支')})[id]
+function journal(){
+  chart.show(null)
+  $('bar').innerHTML=`<b>${t('Timeline','行动时间线')} · ${events().length}</b>${button('factor',icon('plus')+t('Add event','加入事件'),'outline')}`
+  $('panel').innerHTML=events().length?events().slice().reverse().map(e=>{
+    const from=e.was[e.id]??e.was[e.before.selected]
+    const changes=Object.entries(e.after).map(([id,p])=>{
+      const n=routes().find(r=>r.id===Number(id))
+      return `<div class="pair"><span>${n?txt(n.name):'—'}</span><span>${e.was[id]===undefined?t('New','新建'):pct(e.was[id])} → ${pct(p)}</span></div>`
+    }).join('')
+    return `<details class="event"><summary><em>${ordinal(e.day)} · ${sourceLabel(e.source)}</em><span><b>${txt(e.label)}</b><small>${txt(e.route)}　${txt(e.detail||'')}</small></span><strong>${pct(from)} → ${pct(e.after[e.id])}</strong>${icon('down')}</summary>${changes}</details>`
+  }).join(''):`<div class="empty">${icon('log')}<h2>${t('The first move is yours','从第一步开始')}</h2><p>${t('Add a factor or simulate an attempt to compare all routes here.','加入一个因素，或推演一次行动。这里会记录每条路线的概率变化。')}</p>${button('factor',icon('plus')+t('Add a factor','加入因素'),'solid')}</div>`
+}
+function play(){
+  const r=active(),p=odds(r),next=firstOpen(r),s=r.stages[next]
+  const e=latest(),old=e?.was[r.id]
+  const diff=old===undefined?'':delta(old,p)
+  const title=t('On-time probability','按期达成概率')
+  const caption=s?(minDays(r)>left()?t('Too little time. Change the deadline or confirm progress.','时间不足，可调整期限或记录已完成的步骤。'):t('Minimum '+day(minDays(r))+' left to finish','最快还需 '+day(minDays(r)))):t('Goal achieved','目标已达成')
+  const rows=r.stages.map((stage,j)=>{
+    const current=next===j
+    const status=stage.done?t('Done','已完成'):chance(stage)+'% · '+day(stage.d)
+    const label=stage.modifiers.length?' <sup>+'+stage.modifiers.length+'</sup>':''
+    return button('stage-'+j,`<span class="mark">${stage.done?icon('check'):j+1}</span><span class="stitle">${stageLabel(stage)}${label}</span><span class="muted">${status}</span>${icon('next')}`,'step'+(current?' now':'')+(stage.done?' done':''),word(stage.name)+' · '+status)
+  }).join('')
+  const compare=s && minDays(r)<=left()?button('compare',icon('lines')+t('Outcomes','比较成败'),'compare'):''
+  const edit=t('Adjust assumptions','调整假设')
+  const run=s && minDays(r)<=left()?button('run',icon('play')+t('Simulate next step','推演下一步')+'<span>·　'+day(s.d)+'</span>','solid wide run'):s?button('settings',icon('clock')+t('Edit deadline','调整期限'),'solid wide run'):button('goal',icon('plus')+t('Start another goal','开始新目标'),'solid wide run')
+  const opts=routes().map(route=>option(route.id,word(route.name)+' · '+word(route.mode),r.id)).join('')
+  $('play').innerHTML=`<div class="rhead">${select('route',t('Active route','当前路线'),opts)}${ib('settings','settings',edit)}</div>
+    <div class="metric"><div class="pair"><span>${title} ${ib('settings','info',t('Calculation','推算依据'),'plain')}</span><small>${t('SCENARIO','情景试算')}</small></div>
+      <div class="big">${esc(num(p))}<span>%</span> ${diff?'<small>'+diff+'</small>':''}</div>
+      <div class="meter"><b style="width:${p}%"></b></div>
+      <div class="pair sub"><span>${caption}</span><span>${t(day(left())+' left','剩余 '+day(left()))}</span></div></div>
+    <div class="steps"><div class="pair cap"><h3>${t('Milestones','关键步骤')}</h3>${compare}<span>${r.stages.filter(item=>item.done).length} / ${r.stages.length}</span></div>${rows}</div>
+    <div class="decision">${e?button('tab-log','<span>'+sourceLabel(e.source)+' · '+txt(e.label)+'</span>'+icon('next'),'recent'):''}
+    ${button('factor',icon('plus')+t('Add a factor','加入因素'),'wide outline')}${run}</div>`
+}
+function modal(title,body,submit,onSubmit){
+  const el=$('modal')
+  el.innerHTML=`${ib('close','close',t('Close','关闭'),'close')}<h2 id="heading">${title}</h2>
+    <form id="editor">${body}${submit?' <button type="submit" class="solid wide">'+submit+'</button>':''}</form>`
+  $('editor').onsubmit=e=>{
+    e.preventDefault()
+    if(!onSubmit) return
+    const values=Object.fromEntries(new FormData(e.target))
+    if(onSubmit(values)!==false) el.close()
   }
+  if(!el.open) el.showModal()
+  el.scrollTop=0
 }
-function findMatches(initial) {
-  const locationName = cityNames[city.value][1]
-  visible = members.filter(p => p.city === locationName)
-  valid = matches(self,visible,locationName,{keys:branches[task.value]})
-  const first = valid.find(row=>row.back.length) || valid[0]
-  const current = visible.find(p=>p.id === initial) || first?.person || visible[0]
-  showMember(current.id)
+function field(title,html){return `<label class="field">${title}${html}</label>`}
+function text(name,value,max=42,extra=''){
+  return `<input name="${name}" id="${name}" value="${esc(value)}" maxlength="${max}" required pattern=".*\\S.*" ${extra}>`
 }
-function exchange(label,text) {
-  const term = document.createElement('dt')
-  const value = document.createElement('dd')
-  term.textContent = label
-  value.textContent = text
-  $('exchange').append(term,value)
+function number(name,value,min,max){
+  return `<input name="${name}" id="${name}" type="number" value="${value}" min="${min}" max="${max}" required inputmode="${min<0?'text':'numeric'}">`
 }
-function selectedMatch() {
-  return valid.find(row=>row.person.id === selected.id)
+function menu(name,options){return `<select id="${name}" name="${name}">${options}</select>`}
+function comparison(a,b){
+  return `<div class="pair"><span>${t('On-time chance','按期达成概率')}</span><strong>${pct(a)} → ${pct(b)}</strong></div><small>${delta(a,b)}</small>`
 }
-function showMember(id) {
-  selected = visible.find(member=>member.id===id)
-  const row = selectedMatch()
-  const profile = name(selected)
-  const matchesLabel = valid.length === 1 ? '1 matching profile' : valid.length + ' matching profiles'
-  $('count').textContent = t(matchesLabel,valid.length + ' 位符合当前行动')
-  $('who').textContent = profile
-  $('where').textContent = city.selectedOptions[0].text + ' · ' + area(selected)
-  $('exchange').replaceChildren()
-  $('previous').disabled = $('next').disabled = visible.length < 2
-  if (row) {
-    exchange(t('They offer','对方愿意'), describe(row.direct[0]))
-    if (row.back.length) exchange(t('You can offer','你能回馈'), describe(row.back[0]))
-    else exchange(t('They need','对方需要'), describe(selected.needs[0]))
-    $('explain').textContent = t('Why this link works →','查看连接理由 →')
-  } else {
-    alternative = Array.from(task.options).find(option =>
-      matches(self,[selected],selected.city,{keys:branches[option.value]}).length)
-    exchange(t('They offer','对方愿意'), describe(selected.offers[0]))
-    exchange(t('This task','当前行动'), t('Outside their listed offers','不在对方愿意提供的帮助里'))
-    $('explain').textContent = t('Try “'+alternative.text+'” →','改选「' + alternative.text + '」→')
-  }
-  draw(visible.map(p=>({id:p.id,name:name(p)})),selected.id,valid.map(r=>r.person.id))
-  updateLinks()
-}
-
-function stepBy(delta) {
-  const candidates = valid.length > 1 ? valid.map(row=>row.person) : visible
-  const i = candidates.findIndex(p => p.id === selected.id)
-  const idx = i < 0 ? (delta > 0 ? 0 : candidates.length - 1) : (i+delta+candidates.length)%candidates.length
-  showMember(candidates[idx].id)
-}
-$('previous').onclick = () => stepBy(-1)
-$('next').onclick = () => stepBy(1)
-document.querySelector('.origin').onclick = () => $('profile').showModal()
-city.onchange = task.onchange = () => findMatches()
-function note(container,title,value) {
-  const box = document.createElement('div')
-  box.className = 'note'
-  const label = document.createElement('b')
-  label.textContent = title
-  const text = document.createElement('p')
-  text.textContent = value
-  box.append(label,text)
-  container.append(box)
-}
-$('explain').onclick = () => {
-  const row = selectedMatch()
-  if (!row) {
-    task.value = alternative.value
-    findMatches(selected.id)
+function goals(create){
+  if(!create){
+    modal(t('Your goals','切换目标'),data.books.map(({game:g},i)=>button('book-'+i,`<b>${txt(g.title)}</b><span>${ordinal(g.day)} / ${day(g.limit)}</span>${data.current===i?icon('check'):icon('next')}`,'book')).join('')+button('goal',icon('plus')+t('New goal','新建目标'),'wide solid'))
     return
   }
-  const person = name(selected)
-  const role = people[selected.id]
-  $('detail-title').textContent = t('You and ' + person,'你和' + person)
-  const box = $('rationale')
-  box.replaceChildren()
-  note(box,t('Same meeting city','见面城市一致'),
-    t(person+' is open to meeting in ' + area(selected) + ', ' + city.selectedOptions[0].text + '.',person + '愿意在' + selected.city + selected.place+'见面。'))
-  note(box,t('What they can do','这一步为什么合适'), t(role[2],role[3]))
-  note(box,t('What you could exchange','双方能交换什么'),row.back.length ?
-    t('They can help with “'+describe(row.direct[0])+'”. Your offer, “'+describe(row.back[0])+'”, also fits a need they listed.',
-    '对方愿意「'+describe(row.direct[0])+'」，也正需要你能提供的「'+describe(row.back[0])+'」。') :
-    t('They need “'+describe(selected.needs[0])+'”. Your sample profile does not offer that yet. Ask what else would help before you meet.',
-    '对方需要「'+describe(selected.needs[0])+'」，你的示例名片还没列出这项能力。约见前，可以先问还有什么能帮到对方。'))
-  $('details').showModal()
+  const choices=templates.map(([title],i)=>option(i,word(title),0)).join('')
+  modal(t('New goal','新建目标'),field(t('Starting template','初始模板'),menu('kind',choices))+
+    field(t('Goal','要做成什么'),text('title',word(templates[0][0]),52))+
+    field(t('Deadline in days','限期天数'),number('duration',30,1,730))+
+    '<p class="hint">'+t('Edit the four steps, durations and odds after creation. Existing goals are kept.','创建后可修改四个步骤、耗时和概率。原有目标会保留。')+'</p>',t('Create goal','创建目标'),v=>{
+      const label=templates[+v.kind][0]
+      const g=scenario(+v.kind,v.title===word(label)?'':v.title.trim(),+v.duration)
+      data.current=data.books.push({game:g,history:[]})-1
+      save();focus=false;jump('lines')
+      setTimeout(settings,0)
+    })
+  $('kind').onchange=()=>{$('title').value=$('kind').value==='3'?'':word(templates[+$('kind').value][0]);$('title').focus()}
 }
-findMatches(url.searchParams.get('person'))
-
-// Each starter asks for one action that the other person has actually offered.
-const requests = {
-  budget: ['Could you walk me through a purchase and who signed it off?', '可以一起复盘一次采购，看看谁提出需求、谁批准预算吗？'],
-  field: ['Could you show me one step where mistakes keep happening?', '能带我走一遍现场，看看哪一步最容易出错吗？'],
-  pilot: ['Could we try a prototype and agree on what would make a paid pilot worthwhile?', '能一起试一台样机，看看做到什么程度值得付费试点吗？'],
-  build: ['Could we put together a small working prototype in an hour?', '我们能拿一个小时一起搭个能试用的小样吗？'],
-  accept: ['Could we write one test that would tell us whether the device is ready?', '能一起写一条判断设备能否交付的验收标准吗？'],
-  channel: ['Could we map out how to reach one potential customer?', '能一起梳理一条接触潜在客户的渠道吗？'],
-  renew: ['Could we look at what made a customer order a second time?', '能一起复盘一笔续单，看看客户为什么愿意再买一次吗？'],
-  terms: ['Could we map the costs and payment dates of one order?', '可以一起看一笔订单的垫资和回款节点吗？'],
-  capital: ['Could we review what the project needs to fund next?', '能一起核对项目下一步的资金用途吗？'],
-  teach: ['Could you explain the technique using something you have built?', '能用你亲手做过的东西讲讲这个原理吗？'],
-  eval: ['Could we run two models on the same input and compare their errors?', '能用同一组输入跑两个模型，一起看看它们在哪里出错吗？'],
-  feedback: ['Could you try my prototype and point out what needs to change?', '可以试一下我的原型，说说哪里还需要改吗？'],
-  recruit: ['Could we find someone who has encountered this problem firsthand?', '能一起找一位亲身遇到过这个问题的人聊聊吗？']
-}
-
-invitation({t,note,defaults:()=>{
-  const row = selectedMatch()
-  const taskLabel = task.selectedOptions[0].text
-  return {
-    ask: row ? t(...requests[row.direct[0]]) :
-      t('Could we meet to '+taskLabel.toLowerCase()+'?', '想约你一起'+taskLabel+'，你愿意吗？'),
-    offer: row?.back.length ? row.back[0] === 'build'
-      ? t('I can bring a first prototype for us to test.', '我可以带一版自己做的原型，现场一起测。')
-      : t('I can try your prototype and write up my feedback.', '我可以试用你的原型，整理一份反馈。') : '',
-    meet: city.selectedOptions[0].text
+function settings(){
+  const r=active(),g=game()
+  const editRows=r.stages.map((s,i)=>`<div class="config"><span>${s.done?icon('check'):i+1}</span>
+    ${text('s'+i,word(s.name),24,'aria-label="'+t('Step','步骤')+(i+1)+'"')}
+    ${number('p'+i,s.p,0,100)}${number('d'+i,s.d,1,365)}</div>`).join('')
+  modal(t('Model assumptions','调整推演假设'),`${field(t('Goal','当前目标'),text('goalTitle',word(g.title),52))}<div class="two">${field(t('Route','当前路线'),text('routeName',word(r.name),22))}${field(t('Shared deadline · days','共同限期 · 天'),number('duration',g.limit,Math.max(1,g.day),730))}</div>
+    <div class="config legend"><span></span><span>${t('Step','步骤')}</span><span>${t('Base %','基础 %')}</span><span>${t('Days','耗时 / 天')}</span></div>${editRows}
+    <div id="previewRate" class="preview"></div>
+    <p class="hint">${t('Each attempt uses the listed days. Its chance equals the base plus factors, limited to 0–100%. A miss can be retried. Completed steps take no further time.','每次尝试都消耗所列天数。单次成功率为基础值加各项因素，限制在 0–100%。失败可以重试，已完成步骤无需再耗时。')}</p>
+    <details class="math"><summary>${t('Calculation and limits','概率怎么算，有哪些局限？')}</summary>
+    <p>${t('P(i,t) is the chance of completing from step i in t days. For an attempt lasting d days with chance p,','P(i,t) 表示剩 t 天、从第 i 步起按期完成的概率。一次耗时 d 天，单次成功率为 p。')}</p>
+    <code>P(i,t) = p × P(i+1,t−d) + (1−p) × P(i,t−d)</code>
+    <p>${t('Completion is 100%. Too little time is 0%. Attempts are independent with fixed odds until edited. Routes share the clock. Each estimate assumes spending all remaining time on that route. Do not sum them. These are illustrative inputs without historical calibration.','全部完成为 100%，时间不足为 0%。假设每次尝试相互独立，参数持续到下次修改。路线共享时钟，各自按独享余下时间计算，概率不能相加。初始值为演示假设，未经真实数据校准。')}</p></details>`,
+    t('Save assumptions','保存假设'),()=>{
+      change('edit',()=>{const [row,limit]=draft()
+        Object.assign(r,row);g.limit=limit
+        if($('goalTitle').value.trim()!==word(g.title)) g.title=$('goalTitle').value.trim()
+        return {label:t('Changed route assumptions','调整路线假设'),detail:day(limit)}
+      })
+    })
+  function draft(){
+    const row=structuredClone(r)
+    if($('routeName').value.trim()!==word(r.name)) row.name=$('routeName').value.trim()
+    row.stages.forEach((s,i)=>{
+      if($('s'+i).value.trim()!==word(s.name)) s.name=$('s'+i).value.trim()
+      s.p=+$('p'+i).value;s.d=+$('d'+i).value
+    })
+    return [row,+$('duration').value]
   }
-}})
-
-const sections = Array.from(document.querySelectorAll('nav a'))
-function activeSection() {
-  const visibleNav = sections.filter(link=>document.querySelector(link.hash).getBoundingClientRect().top <= innerHeight*.35)
-  const current = innerHeight+scrollY >= document.documentElement.scrollHeight-4 ? sections.at(-1) : visibleNav.at(-1)||sections[0]
-  sections.forEach(link=>{
-    if (current===link) link.setAttribute('aria-current','location')
-    else link.removeAttribute('aria-current')
+  $('editor').oninput=()=>{
+    if(!$('editor').checkValidity()) return
+    const [row,limit]=draft()
+    $('previewRate').innerHTML=comparison(odds(r),probability(row,limit-g.day))
+  }
+  $('editor').oninput()
+}
+function newBranch(){
+  const r=active(),place=region||r
+  const choices=[...new Set([...locations,...routes().map(i=>i.code)])].sort((a,b)=>country(a).localeCompare(country(b),zh?'zh':'en'))
+  modal(t('Branch out','新建分支'),
+    field(t('Country or region','国家或地区'),menu('code',choices.map(code=>option(code,country(code),place.code)).join('')))+
+    field(t('Route name','分支名称'),text('newName',(region?country(place.code):word(r.name))+t(' · Plan B',' · 方案 B'),32))+
+    field(t('Starting point','从哪里开始'),menu('inherit',option(0,t('Fresh · copy base rates and durations','从头尝试，沿用基础概率和耗时'),0)+option(1,t('Fork with all progress and factors','复制当前进度与因素'),0)))+
+    '<p class="hint">'+t('All routes share the same deadline. Adjust the new route after creation.','所有路线共用同一截止日。创建后可独立调整新分支的条件。')+'</p>',
+    t('Create and adjust','创建并调整'),v=>{
+      const [lon,lat]=v.code===place.code?[place.lon,place.lat]:center(v.code)
+      region=null;focus=false
+      change('branch',()=>{
+        fork(game(),r,{code:v.code,lon,lat},v.newName.trim(),v.inherit==='1')
+        return {label:t('New branch','新建分支'),detail:word(r.name)+' → '+v.newName.trim()}
+      })
+      jump('lines')
+      setTimeout(settings,0)
+    })
+}
+function factor(index,who=null){
+  const r=active()
+  const start=index??Math.max(0,firstOpen(r))
+  const presets=game().kind===0?
+    [[t('Met an engineer','认识工程师'),0,15],[t('Received a quote','收到报价'),1,12],[t('Supplier agreed','谈妥供应商'),1,0,true],[t('Test failed','测试受挫'),2,-12]]:
+    [[t('Found a partner','找到伙伴'),0,15],[t('Scope agreed','确认合作'),1,0,true],[t('Delay risk','进度风险'),2,-12]]
+  const stages=r.stages.map((s,i)=>option(i,(i+1)+' · '+word(s.name),start)).join('')
+  const shortcuts=presets.map(([label,i],j)=>button('shortcut-'+j,esc(label),'chip','','data-preset="'+j+'"')).join('')
+  const label=t('Add a factor','加入因素')
+  modal(label,`<p class="hint">${txt(r.name)} · ${txt(game().title)}</p>
+    <div class="chips">${shortcuts}</div>
+    ${field(t('Event','发生了什么'),text('what','',70,'placeholder="'+t('e.g. Referred by a friend','例如，朋友引荐了一位工程师')+'"'))}
+    ${field(t('Which step does it affect?','影响哪个步骤'),menu('affected',stages))}
+    <div class="two">${field(t('Impact','如何影响'),menu('impact',option('adjust',t('Change odds','调整单次概率'),'adjust')+option('done',t('Mark complete','确认完成'),'')+option('reopen',t('Reopen step','重新打开'),'')))}
+    ${field(t('Record as','记录为'),menu('source',option('idea',t('What if','模拟假设'),'idea')+option('fact',t('Observed','实际发生'),'')))}</div>
+    <div class="two"><div id="adjust">${field(t('Change in points','增减百分点'),number('amount',10,-100,100))}</div>${field(t('Days elapsed','实际耗时 · 天'),number('cost',0,0,left()))}</div>
+    ${field(t('Apply to','影响范围'),menu('scope',option('local',word(r.name),'local')+option('all',t('Same step on every route','所有路线的同一步骤'),'')))}
+    <div id="existing"></div><div class="preview" id="effect"></div>
+    <p class="hint" id="effectHint"></p>`,t('Apply factor','应用因素'),()=>{
+      change($('source').value,()=>{
+        const i=+$('affected').value
+        const desc=$('what').value.trim(),dur=+$('cost').value
+        if($('scope').value==='all') routes().forEach(row=>update(row.stages[i]))
+        else update(r.stages[i])
+        game().day+=dur
+        const amount=+$('amount').value
+        const result=$('impact').value==='adjust'?((amount>0?'+':'')+amount+t(' pp',' 个百分点')):$('impact').selectedOptions[0].text
+        return {label:desc,detail:($('scope').value==='all'?t('All routes · ','全部路线 · '):'')+word(r.stages[i].name)+' · '+result+' · '+day(dur)}
+      })
+    })
+  function update(s){
+    const title=$('what').value.trim()
+    if($('impact').value==='reopen') s.done=false
+    else applyEvidence(s,title,+$('amount').value,title,$('impact').value==='done')
+  }
+  function preview(){
+    const i=+$('affected').value,s=r.stages[i]
+    const adj=$('impact').value==='adjust'
+    $('adjust').hidden=!adj
+    $('amount').disabled=!adj
+    $('impact').querySelector('[value="reopen"]').disabled=!s.done
+    $('impact').querySelector('[value="done"]').disabled=s.done
+    const row=structuredClone(r)
+    update(row.stages[i])
+    const duplicate=s.modifiers.some(m=>m.id===$('what').value.trim().toLowerCase())
+    $('effectHint').textContent=adj && s.done?t('Completed steps are skipped. Reopen this step for new odds to matter.','已完成的步骤会跳过，重新打开后概率调整才会生效。'):adj && duplicate?t('An event with the same name on this step is replaced.','同一步骤已有同名因素，本次将更新它，不会叠加。'):t('Time passes for every route. The entered change is your assumption.','耗时会影响所有路线。概率增减由你估计，可随时调整。')
+    $('existing').innerHTML=s.modifiers.map((m,j)=>button('mod-'+j,txt(m.label)+' '+(m.value>0?'+':'')+m.value,'chip','','data-mod="'+j+'"')).join('')
+    if($('cost').validity.valid && $('amount').validity.valid){
+      $('effect').innerHTML=(adj?' <p>'+t('One attempt','单次成功率')+'　'+chance(s)+'% → '+chance(row.stages[i])+'%</p>':'')+comparison(odds(r),probability(row,left()-Number($('cost').value)))
+    } else $('effect').textContent=t('Check the input range','请检查数值范围')
+  }
+  function preset(title,i,amount,done=false){
+    $('affected').value=i;$('what').value=title
+    $('impact').value=done && !r.stages[i].done?'done':'adjust'
+    $('amount').value=amount
+    preview()
+  }
+  $('editor').onclick=e=>{
+    const b=e.target.closest('button')
+    if(!b) return
+    if(b.hasAttribute('data-preset')) preset(...presets[+b.dataset.preset])
+    if(b.hasAttribute('data-mod')){
+      const i=+$('affected').value,m=r.stages[i].modifiers[+b.dataset.mod]
+      preset(word(m.label),i,m.value)
+    }
+  }
+  $('editor').oninput=preview
+  $('affected').onchange=()=>{$('impact').value='adjust';preview()}
+  if(who) preset(t('Met ','认识了')+who,start,10)
+  else if(index!=null) {
+    const s=r.stages[index]
+    preset((s.done?t('Revisit ','重新核实'):t('Confirmed · ','已确认 · '))+word(s.name),index,0,!s.done)
+    if(s.done) {$('impact').value='reopen';preview()}
+  } else if(!r.stages[0].done && !r.stages[0].modifiers.length) preset(...presets[0])
+  else preview()
+}
+function compare(){
+  const r=active(), i=firstOpen(r)
+  const choices=outcomes(r,left())
+  if(!choices.length) return
+  const heading=txt(r.name)+' · '+stageLabel(r.stages[i])
+  const body=choices.map(({success,weight,days,rate,next})=>{
+    const outcome=success?t('Success','成功'):t('Setback','受阻')
+    const then=next===-1?t('Goal reached','达成目标'):(success?t('Next · ','下一步 · '):t('Retry · ','重试 · '))+stageLabel(r.stages[next])
+    return `<div class="result"><div class="pair"><b>${outcome}</b><b>${weight}%</b></div>
+      <p class="hint">${then}</p><div class="preview">${comparison(odds(r),rate)}</div>
+      ${button(success?'take-yes':'take-no',t('Assume ','假设')+outcome.toLowerCase()+icon('next'),'outline wide','',weight?'':'disabled')}</div>`
+  }).join('')
+  modal(t('Compare outcomes','比较成败'),`<h3>${heading}</h3><p class="hint">${t('Both outcomes cost ','两种结果均消耗 ')}${day(choices[0].days)} · ${t('Afterward ','之后剩余 ')}${day(left()-choices[0].days)}</p>${body}
+    <p class="hint">${t('Choose a hypothetical result or roll the next attempt. Undo to try the other outcome.','可选择一种假设，也可以按单次成功率随机推演。撤销后可以试另一种结果。')}</p>
+    ${button('roll',icon('play')+t('Simulate next step','随机推演下一步'),'solid wide')}`)
+}
+function take(success){
+  const r=active(),s=r.stages[firstOpen(r)]
+  const result=outcomes(r,left()).find(o=>o.success===success)
+  if(!result?.weight)return
+  $('modal').close()
+  change('idea',()=>{
+    game().day+=result.days
+    s.done=success
+    return {label:word(s.name)+t(success?' · Assume success':' · Assume setback',success?' · 假设成功':' · 假设受阻'),detail:result.weight+'% · '+day(result.days)}
   })
 }
-window.addEventListener('scroll',activeSection,{passive:true})
-window.addEventListener('hashchange',()=>{otherLocale.hash=location.hash;language.href=otherLocale.href})
-activeSection()
+function run(){
+  const r=active()
+  if(firstOpen(r)<0 || minDays(r)>left()) return
+  change('run',()=>{
+    const {roll,p,success,days,index}=attempt(game(),r)
+    const label=word(r.stages[index].name)+t(success?' · Passed':' · Missed',success?' · 成功':' · 未通过')
+    const detail=t('Draw ','抽取值 ')+roll+(success?' ≤ ':' > ')+p+' · '+day(days)
+    return {label,detail,roll,p,success}
+  })
+  const e=latest()
+  notify(txt(e.label)+'　'+txt(e.detail)+'　'+pct(e.was[r.id])+' → '+pct(e.after[r.id])+' '+button('undo',t('Undo','撤销')))
+}
+function compose(){document.querySelector('[data-compose]')?.click()}
+invitation({t,note:(box,label,content)=>{
+  const b=document.createElement('b'),p=document.createElement('p')
+  b.textContent=label;p.textContent=content;box.append(b,p)
+},defaults:()=>{
+  const task=deck.tasks.flatMap(g=>g[1]).find(row=>row[0]===step)
+  return {ask:t(task[1],task[2]),offer:contact?.back.length?deck.describe(contact.back[0]):t('I can bring a prototype and take notes.','我可以带上样机，整理测试反馈。'),meet:word(deck.cityNames[city])+t(' · time to agree',' · 时间待商量')}
+}})
+function pickRegion(id){
+  const m=routes().find(r=>r.code===id)
+  const [lon,lat]=m?[m.lon,m.lat]:center(id)
+  region={code:id,lon,lat}
+  if(m)game().selected=m.id
+  save();render()
+  if(m)chart.focus('place-'+m.id)
+  else chart.focus([lon,lat])
+}
+document.addEventListener('change',e=>{
+  const input=e.target
+  const v=input.value
+  switch(input.id){
+    case 'route': choose(+v);break
+    case 'location':pickRegion(v);break
+    case 'city':city=v;person=null;render();break
+    case 'task':step=v;person=null;render();break
+    case 'sort':sort=v;render();break
+    case 'filter':filter=v;render();break
+  }
+})
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]')
+  if(!b) return
+  const [id,param]=b.dataset.act.split('-')
+  switch(id){
+    case 'tab':jump(param);break
+    case 'goal':goals(true);break
+    case 'goals':goals(false);break
+    case 'book':data.current=+param;$('modal').close();save();focus=false;jump('map');break
+    case 'close':$('modal').close();break
+    case 'undo':undo();break
+    case 'in':chart.zoom(1.28);break
+    case 'out':chart.zoom(1/1.28);break
+    case 'fit':chart.fit();break
+    case 'expand':$('desk').classList.toggle('expanded');break
+    case 'settings':settings();break
+    case 'route':choose(+param);break
+    case 'diverge':case 'converge':focus=id==='converge';filter='single';render();break
+    case 'reverse':reverse=!reverse;render();break
+    case 'stage':factor(+param);break
+    case 'factor':factor();break
+    case 'fork':newBranch();break
+    case 'compare':compare();break
+    case 'take':take(param==='yes');break
+    case 'roll':$('modal').close();run();break
+    case 'run':run();break
+    case 'contact':factor(null,deck.name(contact.person));break
+    case 'match':step=param;render();break
+    case 'dismiss':region=null;render();break
+  }
+})
+window.addEventListener('popstate',address)
+window.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && !document.querySelector('dialog[open]')) $('desk').classList.remove('expanded')
+})
+address()
+if(query.get('tab')==='inbox' && !location.hash) compose()
