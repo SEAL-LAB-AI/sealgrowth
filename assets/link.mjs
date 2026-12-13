@@ -1,5 +1,6 @@
-import {scenario,templates,chance,firstOpen,minDays,probability,attempt,outcomes,applyEvidence,fork,rates} from './engine.mjs'
-import {network,locations,center} from './network.mjs'
+import {scenario,templates,chance,firstOpen,minDays,probability,attempt,outcomes,applyEvidence,fork,rates,addDistrictRoute} from './engine.mjs?v=4'
+import {network,locations,center} from './network.mjs?v=4'
+import {cities,districtSelection} from './districts.mjs?v=4'
 import {contacts} from './contacts.mjs?v=3'
 import {invitation} from './invite.mjs'
 
@@ -63,6 +64,7 @@ const events=()=>book().history
 const latest=()=>events().at(-1)
 const routes=()=>game().routes
 let view='map',focus=false,filter='single',reverse=false,sort='default',region=null,toastTimer
+let local=districtSelection()
 let city=Object.hasOwn(deck.cityNames,query.get('city'))?query.get('city'):'sz'
 let step=deck.tasks.flatMap(g=>g[1]).some(row=>row[0]===query.get('step'))?query.get('step'):'make'
 let person=query.get('person'), matches=[], contact
@@ -114,14 +116,20 @@ function choose(id){
   save();render()
 }
 function jump(tab,write=true){
-  if(!Object.hasOwn(tabs,tab)) tab='map'
+  if(tab!=='districts' && !Object.hasOwn(tabs,tab)) tab='map'
   view=tab;region=null
   $('desk').classList.remove('expanded')
-  if(write) history.pushState(null,'','#'+tab)
+  const hash='#'+(tab==='districts'?districtPath():tab)
+  if(write && location.hash!==hash) history.pushState(null,'',hash)
   render()
 }
 function address(){
   const hash=location.hash.slice(1)
+  const [scope,area,district]=hash.split('/')
+  if(scope==='districts'){
+    local=districtSelection(area,district)
+    return jump('districts',false)
+  }
   const code=hash || query.get('tab')
   if(Object.hasOwn(tabs,code)) return jump(code,false)
   if(['world','tree','playground'].includes(code)) jump('lines',false)
@@ -130,24 +138,28 @@ function address(){
 }
 function render(){
   const g=game(), r=active()
-  $('nav').innerHTML=Object.entries(tabs).map(([id,title])=>button('tab-'+id,icon(id)+title,'','',id===view?'aria-current="page"':'')).join('')
+  const currentTab=view==='districts'?'map':view
+  $('nav').innerHTML=Object.entries(tabs).map(([id,title])=>button('tab-'+id,icon(id)+title,'','',id===currentTab?'aria-current="page"':'')).join('')
   $('mast').innerHTML=`<div class="subject"><span class="over">${icon('goal')} ${t('CURRENT GOAL','当前目标')}</span><h1>${button('goals','<span>'+txt(g.title)+'</span>'+icon('down'))}</h1></div>
     <div class="timeline">${button('settings',icon('clock')+'<strong>'+ordinal(g.day)+'</strong> / '+day(g.limit),'date',t('Edit deadline and odds','调整期限和概率'))}
     <div class="ruler"><b style="width:${100*g.day/g.limit}%"></b></div></div>
     ${button('undo',icon('undo')+'<span>'+t('Undo','撤销')+'</span>','outline undo',t('Undo last action','撤销最近一次操作'),latest()?'':'disabled')}`
   const langURL=new URL(zh?'../':'zh/',location.href)
-  langURL.searchParams.set('city',city);langURL.searchParams.set('step',step)
-  if(person) langURL.searchParams.set('person',person)
-  langURL.hash=view
+  if(view!=='districts'){
+    langURL.searchParams.set('city',city);langURL.searchParams.set('step',step)
+    if(person) langURL.searchParams.set('person',person)
+  }
+  langURL.hash=view==='districts'?districtPath():view
   $('language').href=langURL.href
   $('desk').dataset.mode=view
-  $('stage').hidden=view==='log'
-  $('panel').hidden=!['people','log'].includes(view)
-  $('strip').hidden=view==='people'
+  $('stage').hidden=['log','districts'].includes(view)
+  $('panel').hidden=!['people','log','districts'].includes(view)
+  $('strip').hidden=['people','districts'].includes(view)
   $('region').hidden=!region
   $('panel').replaceChildren()
   $('zoom').innerHTML=ib('in','plus',t('Zoom in','放大'))+'<span id="ratio">100%</span>'+ib('out','minus',t('Zoom out','缩小'))+ib('fit','reset',t('Fit and reset layout','复位视角和节点'))+ib('expand','expand',t('Toggle full view','切换全屏视图'))
   if(view==='map') mapView()
+  if(view==='districts') districtsView()
   if(view==='lines') linesView()
   if(view==='people') peopleView()
   if(view==='log') journal()
@@ -158,11 +170,17 @@ function render(){
   $('foot').innerHTML=`<span>${stored?t('Saved in this browser','仅保存在本机浏览器'):t('Storage unavailable · session only','本机存储不可用，刷新后会丢失进度')}</span><span>${t('Illustrative probabilities','概率为情景试算')} · ${button('settings',t('How it works','推算依据'))} ${view==='map'?'　·　Natural Earth':''}</span>`
 }
 const branchButton=()=>button('fork',icon('plus')+t('New branch','新建分支'),'outline')
+const districtPath=()=>'districts/'+local.city.id+'/'+local.district.id
+function mapScope(){
+  return '<div class="seg map-scope">'+[
+    ['map',t('World','全球')],['districts',t('City districts','城市分区')]
+  ].map(([id,label])=>button('tab-'+id,label,view===id?'on':'','','aria-pressed="'+(view===id)+'"')).join('')+'</div>'
+}
 function mapView(){
   const r=active()
   const selected=region?.code||r.code
   const opts=[...new Set(locations.concat(routes().map(i=>i.code)))].sort((a,b)=>country(a).localeCompare(country(b),zh?'zh':'en')).map(id=>option(id,country(id),selected)).join('')
-  $('bar').innerHTML=`<div class="choice">${icon('pin')}${select('location',t('Country or region','国家或地区'),opts)}</div><span class="hint desktop">${t('Select a country to explore a route','选择国家或地区，探索新的路线')}</span>${branchButton()}`
+  $('bar').innerHTML=`${mapScope()}<div class="choice">${icon('pin')}${select('location',t('Country or region','国家或地区'),opts)}</div>${branchButton()}`
   const dirs={1:[-1,1],2:[1,-1],3:[1,1],4:[-1,-1],5:[1,1]}
   const items=routes().map(i=>({
     id:'place-'+i.id,xy:[i.lon,i.lat],dir:dirs[i.id],type:'place',selected:i===r,
@@ -172,7 +190,61 @@ function mapView(){
   const edges=items.filter(i=>!i.selected).map(i=>({a:home.id,b:i.id,kind:'arch',strong:i.id===(r.id===1?'place-2':'place-1')}))
   chart.show({kind:'map',key:'map'+data.current,items,edges,code:selected,regionName:country})
   $('legend').innerHTML=`<span><i class="target-dot"></i>${t('Selected route','当前路线')}</span><span><i class="dash"></i>${t('Alternative','备选路线')}</span>`
-  if(region) $('region').innerHTML=`<b>${esc(country(region.code))}</b> ${button('fork',icon('plus')+t('Start here','在此开辟分支'),'solid')}${ib('dismiss','close',t('Close','关闭'))}`
+  if(region){
+    const districtLink=['CN','HK'].includes(region.code)?button('area-'+(region.code==='HK'?'hongkong':'beijing'),t('Explore districts','探索分区'),'outline'):''
+    $('region').innerHTML=`<b>${esc(country(region.code))}</b>${districtLink}${button('fork',icon('plus')+t('Start here','在此开辟分支'),'solid')}${ib('dismiss','close',t('Close','关闭'))}`
+  }
+}
+function selectDistrict(cityId, districtId) {
+  local=districtSelection(cityId,districtId)
+  jump('districts')
+}
+function sourceLink([en,cn,href]){
+  return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(t(en,cn))} <span aria-hidden="true">↗</span></a>`
+}
+function districtLocator(city, district){
+  const lng=city.districts.map(item=>item.point[0]), lat=city.districts.map(item=>item.point[1])
+  const left=Math.min(...lng), right=Math.max(...lng), bottom=Math.min(...lat), top=Math.max(...lat)
+  const markers=city.districts.map((row,i)=>{
+    const x=14+72*(row.point[0]-left)/(right-left || 1), y=25+50*(top-row.point[1])/(top-bottom || 1)
+    return button('district-'+row.id,String(i+1),'district-pin',word(row.name)+' · '+word(row.focus),
+      `style="left:${x}%;top:${y}%" aria-pressed="${row===district}"`)
+  }).join('')
+  return `<div class="locator" role="group" aria-label="${t('Representative district locations','各区代表点位')}">
+    <div class="locator-plot">${markers}</div><div class="locator-key"><span>${t('District locations · schematic','重点区位置示意')}</span><span aria-label="${t('North','北')}">↑ N</span></div></div>`
+}
+function districtsView(){
+  chart.show(null)
+  const {city,district}=local
+  $('bar').innerHTML=mapScope()
+  const cityButtons=cities.map(row=>button('area-'+row.id,txt(row.name),'city-option','','aria-pressed="'+(row===city)+'"')).join('')
+  const rows=city.districts.map((row,i)=>button('district-'+row.id,
+    `<i aria-hidden="true">${i+1}</i><span><b>${txt(row.name)}</b><small>${txt(row.focus)}</small></span>${icon('next')}`,
+    'district-option','','aria-pressed="'+(row===district)+'"')).join('')
+  const existing=routes().some(r=>r.local?.city===city.id && r.local.district===district.id)
+  $('panel').innerHTML=`<div class="city-options" role="group" aria-label="${t('Choose a city','选择城市')}">${cityButtons}</div>
+    <div class="directory"><div class="district-index"><header class="city-heading"><h2>${txt(city.name)}</h2><p>${txt(city.focus)}</p></header>
+      ${districtLocator(city,district)}<div class="district-options" role="group" aria-label="${t('Choose a district','选择分区')}">${rows}</div></div>
+    <article class="district-detail" aria-labelledby="district-name">
+      <div class="district-place">${icon('pin')}${txt(city.name)} / ${txt(district.name)}</div>
+      <h2 id="district-name">${txt(district.focus)}</h2><p class="resource">${txt(district.resource)}</p>
+      <div class="field-action"><h3>${t('Suggested first step','建议先做')}</h3><p>${txt(district.action)}</p></div>
+      <p class="district-guide">${txt(city.guide)}</p>
+      <div class="district-sources"><b>${t('Official sources','官方出处')}</b>${sourceLink(district.source)}${city.extra?sourceLink(city.extra):''}</div>
+      <div class="district-cta">${button('adddistrict',icon(existing?'lines':'plus')+(existing?t('View this worldline','查看这条世界线'):t('Add to worldlines','加入世界线')),'solid')}
+        <small>${t('Uses your goal’s steps and the active route’s base assumptions.','沿用当前目标的步骤和所选路线的基础假设。')}</small></div>
+    </article></div>`
+}
+function useDistrict(){
+  const {city,district}=local
+  const existing=routes().find(r=>r.local?.city===city.id && r.local.district===district.id)
+  if(existing) choose(existing.id)
+  else change('branch',()=>{
+    addDistrictRoute(game(),active(),city,district)
+    return {label:['District route added','已添加分区路线'],detail:district.focus}
+  })
+  focus=true;filter='single'
+  jump('lines')
 }
 function linesView(){
   const r=active()
@@ -276,7 +348,9 @@ function play(){
   const edit=t('Adjust assumptions','调整假设')
   const run=s && minDays(r)<=left()?button('run',icon('play')+t('Simulate next step','推演下一步')+'<span>·　'+day(s.d)+'</span>','solid wide run'):s?button('settings',icon('clock')+t('Edit deadline','调整期限'),'solid wide run'):button('goal',icon('plus')+t('Start another goal','开始新目标'),'solid wide run')
   const opts=routes().map(route=>option(route.id,word(route.name)+' · '+word(route.mode),r.id)).join('')
+  const place=r.local && districtSelection(r.local.city,r.local.district)
   $('play').innerHTML=`<div class="rhead">${select('route',t('Active route','当前路线'),opts)}${ib('settings','settings',edit)}</div>
+    ${place?`<div class="route-resource"><div><b>${txt(place.district.focus)}</b>${button('localroute',t('District details','查看分区')+icon('next'))}</div><p>${txt(place.district.action)}</p></div>`:''}
     <div class="metric"><div class="pair"><span>${title} ${ib('settings','info',t('Calculation','推算依据'),'plain')}</span><small>${t('SCENARIO','情景试算')}</small></div>
       <div class="big">${esc(num(p))}<span>%</span> ${diff?'<small>'+diff+'</small>':''}</div>
       <div class="meter"><b style="width:${p}%"></b></div>
@@ -372,7 +446,7 @@ function newBranch(){
     field(t('Starting point','从哪里开始'),menu('inherit',option(0,t('Fresh · copy base rates and durations','从头尝试，沿用基础概率和耗时'),0)+option(1,t('Fork with all progress and factors','复制当前进度与因素'),0)))+
     '<p class="hint">'+t('All routes share the same deadline. Adjust the new route after creation.','所有路线共用同一截止日。创建后可独立调整新分支的条件。')+'</p>',
     t('Create and adjust','创建并调整'),v=>{
-      const [lon,lat]=v.code===place.code?[place.lon,place.lat]:center(v.code)
+      const [lon,lat]=v.code===place.code?[place.lon,place.lat]:routePoint(v.code)
       region=null;focus=false
       change('branch',()=>{
         fork(game(),r,{code:v.code,lon,lat},v.newName.trim(),v.inherit==='1')
@@ -505,9 +579,13 @@ invitation({t,note:(box,label,content)=>{
   const task=deck.tasks.flatMap(g=>g[1]).find(row=>row[0]===step)
   return {ask:t(task[1],task[2]),offer:contact?.back.length?deck.describe(contact.back[0]):t('I can bring a prototype and take notes.','我可以带上样机，整理测试反馈。'),meet:word(deck.cityNames[city])+t(' · time to agree',' · 时间待商量')}
 }})
+function routePoint(id){
+  const m=routes().find(r=>r.code===id)
+  return m?[m.lon,m.lat]:center(id)
+}
 function pickRegion(id){
   const m=routes().find(r=>r.code===id)
-  const [lon,lat]=m?[m.lon,m.lat]:center(id)
+  const [lon,lat]=routePoint(id)
   region={code:id,lon,lat}
   if(m)game().selected=m.id
   save();render()
@@ -532,6 +610,15 @@ document.addEventListener('click',e=>{
   const [id,param]=b.dataset.act.split('-')
   switch(id){
     case 'tab':jump(param);break
+    case 'area':case 'district':{
+      const within=view==='districts', selector='.'+b.classList[0]+'[data-act="'+b.dataset.act+'"]'
+      if(id==='area') selectDistrict(param,param===local.city.id?local.district.id:undefined)
+      else selectDistrict(local.city.id,param)
+      if(within) document.querySelector(selector)?.focus({preventScroll:true})
+      break
+    }
+    case 'localroute':selectDistrict(active().local.city,active().local.district);break
+    case 'adddistrict':useDistrict();break
     case 'goal':goals(true);break
     case 'goals':goals(false);break
     case 'book':data.current=+param;$('modal').close();save();focus=false;jump('map');break

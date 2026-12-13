@@ -76,7 +76,7 @@ function dots(size,r,color) {
   dot(c,size/2,size/2,r,color)
   return c.createPattern(tile,'repeat')
 }
-const print=dots(4,1.15,'#838383')
+const print=dots(4,1.15,'#a3a3a3')
 export function network(surface,onPlace,onPick,onZoom) {
   const canvas=surface.querySelector('canvas')
   const layer=surface.querySelector('#nodes')
@@ -118,16 +118,16 @@ export function network(surface,onPlace,onPick,onZoom) {
     const lines=new Path2D()
     for(let i=0;i<=24;i++){lines.moveTo(i/24,-.08);lines.lineTo(i/24,.6)}
     for(let j=-1;j<=14;j++){lines.moveTo(0,j/24);lines.lineTo(1,j/24)}
-    stroke(ctx,lines,'#222',.75/z)
+    stroke(ctx,lines,'#e5e5e5',.75/z)
     const pattern=print
     pattern.setTransform(new DOMMatrix().scale(1/(2*z)))
     for(const q of land) {
       const sel=q.id===spec.code, over=q.id===hover
       if ((q.high*z+l)<0 || q.low*z+l>w || q.top*z+top>h || q.bottom*z+top<0) continue
-      ctx.fillStyle=sel?'#939393':over?'#676767':'#363636'
+      ctx.fillStyle=sel?'#818181':over?'#b6b6b6':'#dfdfdf'
       ctx.fill(q.shape,'evenodd')
       if(!sel && !over) {ctx.fillStyle=pattern;ctx.fill(q.shape,'evenodd')}
-      stroke(ctx,q.shape,sel || over?'#d3d3d3':'#202020',(sel?1:.85)/z)
+      stroke(ctx,q.shape,sel || over?'#5b5b5b':'#ababab',(sel?1:.85)/z)
     }
     ctx.restore()
   }
@@ -183,7 +183,7 @@ export function network(surface,onPlace,onPick,onZoom) {
     else {
       const gap=24*clamp(camera.k,.6,2)
       for(let x=camera.x%gap;x<w;x+=gap)
-        for(let y=camera.y%gap;y<h;y+=gap) dot(ctx,x,y,.85,'#373737')
+        for(let y=camera.y%gap;y<h;y+=gap) dot(ctx,x,y,.85,'#d9d9d9')
     }
     const {positions,anchors}=layout()
     const points=spec.kind==='map'?anchors:positions
@@ -191,23 +191,23 @@ export function network(surface,onPlace,onPick,onZoom) {
       const a=points[edge.a],b=points[edge.b]
       if (!a || !b) continue
       const curve=segment(a,b,edge.kind==='lane' && w<580?'vertical':edge.kind)
-      if(edge.kind==='arch') stroke(ctx,curve,'#14141499',3)
-      stroke(ctx,curve,edge.strong?'#fafafa':edge.kind==='arch'?'#cecece':'#727272',
+      if(edge.kind==='arch') stroke(ctx,curve,'#ffffffc7',3)
+      stroke(ctx,curve,edge.strong?'#181818':edge.kind==='arch'?'#606060':'#808080',
         edge.strong?1.7:1.15,edge.strong?[]:[4,5])
     }
     if(spec.kind==='map') {
       for(const item of spec.items) {
         const a=anchors[item.id],b=positions[item.id]
-        stroke(ctx,segment(a,b),'#dedede',.9)
+        stroke(ctx,segment(a,b),'#494949',.9)
       }
       for(const item of [...spec.items].sort((a,b)=>Number(a.selected)-Number(b.selected))) {
         const [x,y]=anchors[item.id]
         if(item.selected){
-          dot(ctx,x,y,24,'#ffffff1c','#ffffff70')
-          dot(ctx,x,y,15,'#ffffff32','#fff')
+          dot(ctx,x,y,24,'#1111110c','#36363685')
+          dot(ctx,x,y,15,'#ffffff9c','#202020')
         }
-        dot(ctx,x,y,item.selected?7:5,'#111','#fff')
-        dot(ctx,x,y,item.selected?4:2.6,'#fff')
+        dot(ctx,x,y,item.selected?7:5,'#fff','#202020')
+        dot(ctx,x,y,item.selected?4:2.6,'#202020')
       }
     }
     ctx.resetTransform()
