@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {probability,applyEvidence,attempt,outcomes,chance,fork,rates,scenario,minDays} from '../link/assets/engine.mjs'
+import {probability,applyEvidence,attempt,outcomes,chance,fork,rates,scenario,minDays,addDistrictRoute} from '../link/assets/engine.mjs'
+import {cities,districtSelection} from '../link/assets/districts.mjs'
 import {contacts} from '../link/assets/contacts.mjs'
 
 test('the last step can fail, retry, or run out of days',()=>{
@@ -93,4 +94,39 @@ test('four cities and thirteen matching actions per locale',()=>{
     }
   }
   assert.equal(combinations,104)
+})
+test('each district link resolves to a bilingual resource with an official source and a distinct local action',()=>{
+  assert.deepEqual(cities.map(c=>c.id),['beijing','shanghai','suzhou','hangzhou','hongkong','shenzhen'])
+  for(const city of cities){
+    assert.equal(new Set(city.districts.map(d=>d.id)).size,3)
+    assert.equal(districtSelection(city.id,'missing').district,city.districts[0])
+    for(const district of city.districts){
+      assert.deepEqual(districtSelection(city.id,district.id),{city,district})
+      assert.ok(district.point.every(Number.isFinite))
+      for(const pair of [district.name,district.focus,district.resource,district.action,district.source.slice(0,2)]){
+        assert.equal(pair.length,2)
+        assert.match(pair[0],/[a-z]/i)
+        assert.match(pair[1],/\p{Script=Han}/u)
+      }
+      assert.equal(new URL(district.source[2]).protocol,'https:')
+    }
+  }
+  assert.equal(districtSelection('__proto__','invalid').city,cities[0])
+})
+test('a saved goal can add a district without transferring evidence or changing its odds assumptions',()=>{
+  const game=JSON.parse(JSON.stringify(scenario(1))), original=game.routes[0]
+  const stage=original.stages[0]
+  stage.done=true
+  applyEvidence(original.stages[1],'A buyer called',20)
+  const {city,district}=districtSelection('hongkong','southern')
+  const route=addDistrictRoute(game,original,city,district)
+  assert.equal(game.selected,route.id)
+  assert.deepEqual(route.local,{city:'hongkong',district:'southern'})
+  assert.deepEqual([route.code,route.lon,route.lat],['HK',...district.point])
+  assert.deepEqual(route.name,['Hong Kong · Southern','香港 · 南区'])
+  assert.deepEqual(route.stages,scenario(1).routes[0].stages)
+  assert.equal(original.stages[0].done,true)
+  assert.equal(game.day,0)
+  assert.deepEqual(fork(game,route,{},'Same site',true).local,route.local)
+  assert.equal(fork(game,route,{code:'CN',lon:114.06,lat:22.54},'Another site',true).local,undefined)
 })

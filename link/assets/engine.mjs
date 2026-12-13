@@ -86,9 +86,18 @@ export function applyEvidence(stage,label,value,key,confirm=false) {
 export function fork(game, route, location, name, copy) {
   const branch=structuredClone(route)
   Object.assign(branch,location,{id:++game.serial, name, mode:copy?['Fork','复制分支']:['New route','独立分支']})
+  if (branch.code!==route.code || branch.lon!==route.lon || branch.lat!==route.lat) delete branch.local
   if (!copy) for (const s of branch.stages) { s.done=false; s.modifiers=[] }
   game.routes.push(branch)
   game.selected=branch.id
+  return branch
+}
+export function addDistrictRoute(game, route, city, district) {
+  const [lon,lat]=district.point
+  const name=city.name.map((label,i)=>label+' · '+district.name[i])
+  const branch=fork(game,route,{code:city.code,lon,lat},name,false)
+  branch.mode=[...district.focus]
+  branch.local={city:city.id,district:district.id}
   return branch
 }
 export const rates = game => Object.fromEntries(game.routes.map(r=>[r.id,probability(r,game.limit-game.day)]))

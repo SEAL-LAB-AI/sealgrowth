@@ -31,14 +31,14 @@ function home(zh) {
   const root = zh ? '../' : './'
   const path = zh ? 'zh/' : ''
   const title = t('Link · Worldline simulator — SEAL LAB','Link · 世界线模拟器 — SEAL LAB')
-  const summary = t('Map a goal, find collaborators and compare how decisions change the chance of finishing on time.', '在世界地图上选择路线，连接伙伴，推演每次行动如何改变按时达成目标的概率。')
+  const summary = t('Explore local partners and resources across six cities, add a district to your worldlines and compare the steps toward your goal.', '从六座城市的重点区寻找本地伙伴与资源，把选中的区加入世界线，比较实现目标的不同路线。')
   return `<!doctype html>
 <html lang="${zh ? 'zh-CN' : 'en'}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101010">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="color-scheme" content="light">
   <title>${title}</title>
   <meta name="description" content="${summary}">
   <link rel="canonical" href="${base + path}">
@@ -47,11 +47,11 @@ function home(zh) {
   <meta property="og:title" content="${title}">
   <meta property="og:description" content="${summary}">
   <meta property="og:url" content="${base + path}">
-  <meta property="og:image" content="${base}assets/share${zh?'-zh':''}.png?v=3">
+  <meta property="og:image" content="${base}assets/share${zh?'-zh':''}.png?v=4">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="${root}assets/seal.png">
-  <link rel="stylesheet" href="${root}assets/link.css?v=3">
-  <script type="module" src="${root}assets/link.mjs?v=3"></script>
+  <link rel="stylesheet" href="${root}assets/link.css?v=4">
+  <script type="module" src="${root}assets/link.mjs?v=4"></script>
 </head>
 <body>
   <header>
@@ -125,6 +125,8 @@ for (const path of ['lab/index.html','advisory.html','method.html','review.html'
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#ffffff">
   <meta name="robots" content="noindex,follow">
   <link rel="canonical" href="${base}${zh ? 'zh/' : ''}">
   <link rel="icon" href="${prefix}assets/seal.png">

@@ -1,8 +1,10 @@
 # SEAL LAB · Link
 
-[World map](https://seal-lab-ai.github.io/sealgrowth/) · [中文](https://seal-lab-ai.github.io/sealgrowth/zh/) · [世界线](https://seal-lab-ai.github.io/sealgrowth/zh/#lines)
+[World map](https://seal-lab-ai.github.io/sealgrowth/) · [中文](https://seal-lab-ai.github.io/sealgrowth/zh/) · [城市分区](https://seal-lab-ai.github.io/sealgrowth/zh/#districts) · [世界线](https://seal-lab-ai.github.io/sealgrowth/zh/#lines)
 
 Link is a single-page simulation. The map, worldlines, people and activity log are four views of one goal. The two language entry URLs use the same code and browser storage. Older playground and invitation links still open in the app.
+
+The map includes 18 priority districts in Beijing, Shanghai, Suzhou, Hangzhou, Hong Kong and Shenzhen. Each entry pairs an official source with a suggested first step. Selecting a district can create a route for the current goal using the active route’s base assumptions. District links preserve the selected city and district in either language.
 
 ## Model
 
